@@ -1,0 +1,99 @@
+/* ===== NAVBAR ===== */
+.student-navbar {
+  height: 60px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.nav-left img {
+  height: 40px;
+}
+
+.nav-center h3 {
+  margin: 0;
+  font-weight: 500;
+}
+
+.nav-right .nav-icon {
+  font-size: 20px;
+  margin-left: 15px;
+  cursor: pointer;
+}
+
+/* ===== PROFILE BODY ===== */
+.profile-container {
+  min-height: calc(100vh - 60px);
+  background: #f4f6f8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 30px;
+}
+
+.profile-card {
+  background: #ffffff;
+  width: 380px;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  padding: 25px;
+  text-align: center;
+}
+
+/* HEADER */
+.profile-header {
+  margin-bottom: 20px;
+}
+
+.profile-avatar {
+  font-size: 50px;
+  margin-bottom: 10px;
+}
+
+.profile-header h2 {
+  margin: 5px 0;
+}
+
+.profile-header p {
+  color: #666;
+  font-size: 14px;
+}
+
+/* DETAILS */
+.profile-details {
+  margin-top: 15px;
+  text-align: left;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+.detail-row span:first-child {
+  color: #555;
+  font-weight: 500;
+}
+
+/* BUTTON */
+.back-btn {
+  margin-top: 20px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #0f766e;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.back-btn:hover {
+  background: #0f766e;
+}

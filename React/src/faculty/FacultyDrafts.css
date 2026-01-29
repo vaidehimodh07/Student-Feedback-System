@@ -1,0 +1,65 @@
+.drafts-container {
+  padding: 40px 24px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.draft-item-card {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  border-left: 5px solid #0f766e;
+}
+
+.draft-info h3 {
+  margin: 0 0 5px;
+  color: #111827;
+  font-size: 18px;
+}
+
+.draft-info p {
+  margin: 0 0 5px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.last-updated {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.draft-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.edit-draft-btn {
+  background-color: #0f766e;
+  color: white;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-draft-btn {
+  background: none;
+  border: 1px solid #fecaca;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.empty-drafts {
+  text-align: center;
+  padding: 60px;
+  background: white;
+  border-radius: 8px;
+  color: #6b7280;
+}

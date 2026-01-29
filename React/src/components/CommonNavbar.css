@@ -1,0 +1,29 @@
+/* ===== COMMON NAVBAR STYLE ===== */
+.common-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background-color: #0f766e;
+  color: white;
+}
+
+.common-navbar img {
+  height: 45px;
+}
+
+.nav-center h2,
+.nav-center h3 {
+  margin: 0;
+  color: white;
+}
+
+.nav-right {
+  display: flex;
+  gap: 15px;
+}
+
+.nav-icon {
+  cursor: pointer;
+  font-size: 20px;
+}

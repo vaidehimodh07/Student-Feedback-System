@@ -1,0 +1,134 @@
+.feedback-status-container {
+  padding: 40px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.filter-card {
+  background: white;
+  padding: 24px;
+  border-radius: 8px;
+  margin-bottom: 30px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.filter-inputs {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.filter-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.filter-group select {
+  padding: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.status-fetch-btn {
+  background-color: #0f766e;
+  color: white;
+  border: none;
+  padding: 11px 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-fetch-btn:hover { background-color: #0d9488; }
+
+.status-results-area {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.academic-status-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.academic-status-table th {
+  background-color: #f9fafb;
+  padding: 15px 20px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4b5563;
+  text-transform: uppercase;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.academic-status-table td {
+  padding: 15px 20px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 14px;
+  color: #374151;
+}
+
+.status-label {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-label.complete {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.status-label.pending {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.pending-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pending-tag {
+  background-color: #f3f4f6;
+  color: #4b5563;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.none-tag {
+  color: #9ca3af;
+  font-style: italic;
+  font-size: 13px;
+}
+
+.status-message {
+  padding: 40px;
+  text-align: center;
+  color: #6b7280;
+}

@@ -1,0 +1,72 @@
+.faculty-home-wrapper {
+  background-color: #f3f4f6;
+  min-height: 100vh;
+}
+
+.welcome-section {
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.welcome-section h2 {
+  font-size: 28px;
+  color: #0f766e;
+  margin-bottom: 8px;
+}
+
+.welcome-section p {
+  color: #4b5563;
+}
+
+.faculty-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 40px;
+}
+
+.dash-card {
+  background: white;
+  padding: 30px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.dash-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.card-icon {
+  font-size: 40px;
+  margin-bottom: 16px;
+}
+
+.dash-card h4 {
+  font-size: 18px;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.dash-card p {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.logout-btn {
+  background-color: white;
+  color: #0f766e;
+  border: 1px solid white;
+  padding: 6px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background-color: #f3f4f6;
+}

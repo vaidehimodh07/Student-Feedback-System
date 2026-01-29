@@ -1,0 +1,43 @@
+.faculty-navbar {
+  height: 60px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.faculty-navbar img {
+  height: 40px;
+}
+
+.approval-container {
+  padding: 30px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+th,
+td {
+  padding: 10px;
+  border: 1px solid #ddd;
+  text-align: center;
+}
+
+th {
+  background: #f4f6f8;
+}
+
+button {
+  padding: 6px 12px;
+  border: none;
+  background: #4f46e5;
+  color: white;
+  cursor: pointer;
+  border-radius: 6px;
+}
