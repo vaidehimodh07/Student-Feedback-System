@@ -25,7 +25,7 @@ const GiveFeedback = () => {
         const semNum = student.semester.match(/\d/)?.[0] || student.semester;
 
         // The student's semester field often contains the class name (e.g., "IT63")
-        const className = student.semester;
+        const className = student.className || student.division || "";
 
         const res = await axios.get(
           `http://localhost:5000/api/feedback?semester=${semNum}&division=${className}`
@@ -195,7 +195,7 @@ const GiveFeedback = () => {
 
             {q.type === "rating" ? (
               <div className="rating-group">
-                {[1, 2, 3, 4, 5].map((r) => (
+                {[1, 2, 3].map((r) => (
                   <label key={r}>
                     <input
                       type="radio"

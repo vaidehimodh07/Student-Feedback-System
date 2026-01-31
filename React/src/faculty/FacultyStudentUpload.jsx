@@ -19,6 +19,8 @@ const FacultyStudentUpload = () => {
             const bstr = evt.target.result;
             const wb = XLSX.read(bstr, { type: "binary" });
             const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+            console.log("Parsed Excel Data:", data);
+            console.log("Total Records Parsed:", data.length);
             setFileData(data);
         };
         reader.readAsBinaryString(file);
@@ -26,12 +28,17 @@ const FacultyStudentUpload = () => {
 
     const handleUpload = async () => {
         if (fileData.length === 0) return alert("Please select a file first.");
+        console.log("Sending Bulk Upload Request with", fileData.length, "records.");
         setLoading(true);
         try {
-            await axios.post("http://localhost:5000/api/students/bulk-register", { students: fileData });
-            alert("Bulk synchronization successful!");
+            const res = await axios.post("http://localhost:5000/api/students/bulk-register", { students: fileData });
+            console.log("Upload Response:", res.data);
+            alert(`Bulk synchronization successful! Created: ${res.data.stats.created}, Skipped: ${res.data.stats.skipped}, Errors: ${res.data.stats.errors.length}`);
             navigate("/faculty/home");
-        } catch (e) { alert("Error during data synchronization."); }
+        } catch (e) {
+            console.error("Upload Error:", e);
+            alert("Error during data synchronization.");
+        }
         setLoading(false);
     };
 

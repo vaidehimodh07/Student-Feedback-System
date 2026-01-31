@@ -19,8 +19,8 @@ const { normalizeSemester } = require("../utils/normalization");
 /* ===== BULK REGISTER (CALLED BY FACULTY) ===== */
 exports.bulkRegister = async (req, res) => {
     try {
-        const { students } = req.body; // Array of { enrollment, name, email, contact, address, semester, division }
-        console.log("BULK REGISTER PAYLOAD:", JSON.stringify(students, null, 2));
+        const { students } = req.body;
+        console.log(`[BULK REGISTER] Starting process for ${students?.length} records.`);
 
         if (!students || !Array.isArray(students)) {
             return res.status(400).json({ error: "Invalid data format. Expected an array of students." });
@@ -28,10 +28,56 @@ exports.bulkRegister = async (req, res) => {
 
         const stats = { created: 0, skipped: 0, errors: [] };
 
-        for (const data of students) {
+        let idx = 0;
+        for (let data of students) {
+            idx++;
             try {
-                const existing = await Student.findOne({ enrollment: data.enrollment });
+                // Normalize keys (Handle whitespace and case differences)
+                const normalizedData = {};
+                Object.keys(data).forEach(key => {
+                    if (key) {
+                        const normalizedKey = key.trim().toLowerCase();
+                        normalizedData[normalizedKey] = data[key];
+                    }
+                });
+
+                // Map common synonyms to schema fields
+                const enrollment = normalizedData.enrollment || normalizedData["enrollment no"] || normalizedData["enrollment number"];
+                const emailInput = normalizedData.email || normalizedData["email address"] || normalizedData["email id"];
+                const nameInput = normalizedData.name || normalizedData["student name"] || normalizedData["full name"];
+                const semester = normalizedData.semester || normalizedData.sem;
+                const classNameRaw = normalizedData.classname || normalizedData.class || normalizedData.division || normalizedData.semester;
+
+                // Ensure normalized data is present in 'data' object for Mongoose
+                data.enrollment = enrollment;
+                data.name = nameInput;
+
+                // Sanitize Email: Treat empty strings as undefined to avoid Unique Index violations (Sparse)
+                if (emailInput && String(emailInput).trim().length > 0) {
+                    data.email = String(emailInput).trim();
+                } else {
+                    data.email = undefined; // Do not save field
+                }
+
+                // Automatic Admission Year Mapping (e.g., "23" -> "2023-24")
+                if (enrollment && String(enrollment).length >= 2) {
+                    const startDigits = String(enrollment).substring(0, 2);
+                    if (/^\d+$/.test(startDigits)) {
+                        const year = parseInt(startDigits);
+                        data.admissionYear = `20${year}-${year + 1}`;
+                        console.log(`[Row ${idx}] Mapped Admission Year: ${data.admissionYear}`);
+                    }
+                }
+
+                if (!enrollment) {
+                    console.warn(`[Row ${idx}] Skipped: Missing Enrollment Number`);
+                    stats.errors.push({ row: idx, error: "Missing Enrollment Number" });
+                    continue;
+                }
+
+                const existing = await Student.findOne({ enrollment });
                 if (existing) {
+                    console.log(`[Row ${idx}] Skipped: Duplicate Enrollment ${enrollment}`);
                     stats.skipped++;
                     continue;
                 }
@@ -39,8 +85,8 @@ exports.bulkRegister = async (req, res) => {
                 const rawPassword = generateRandomPassword();
 
                 // Normalize semester and handle className
-                let sem = data.semester;
-                let cName = data.className || data.class || data.semester;
+                let sem = semester;
+                let cName = classNameRaw;
 
                 if (sem) {
                     // Extract numerical semester (e.g. "IT63" or "6" -> "6")
@@ -49,28 +95,44 @@ exports.bulkRegister = async (req, res) => {
                     data.semester = normalizedSem;
                 }
 
-                // If the input semester was actually a class name (e.g. IT61), store it in className
-                if (cName && /[A-Z]{2,}\d{1,}/i.test(cName)) {
-                    data.className = cName;
-                } else if (!data.className) {
+                // If the input semester was actually a class name (e.g. IT61), store it in className as numeric
+                if (cName) {
+                    const num = String(cName).replace(/\D/g, '');
+                    if (num) {
+                        data.className = num;
+                    } else {
+                        // If no digits found, keep as is
+                        data.className = cName;
+                    }
+                } else {
                     // Fallback to a generic format if no class name provided
                     data.className = `Class-${data.semester || "Unknown"}`;
                 }
 
                 const student = new Student({ ...data, password: rawPassword });
                 await student.save();
+                console.log(`[Row ${idx}] Success: Created ${enrollment}`);
 
-                // Send Email
-                await mailService.sendCredentials(data.email, data.enrollment, rawPassword);
+                // Send Email (Failures here should not rollback student creation, just log error)
+                try {
+                    await mailService.sendCredentials(data.email, data.enrollment, rawPassword);
+                } catch (emailErr) {
+                    console.error(`[Row ${idx}] Email Failed for ${enrollment}:`, emailErr.message);
+                    // We don't stop the process, but maybe note it?
+                    // stats.errors.push({ enrollment, error: "Email Failed: " + emailErr.message });
+                }
 
                 stats.created++;
             } catch (err) {
+                console.error(`[Row ${idx}] Error processing ${data?.enrollment}:`, err.message);
                 stats.errors.push({ enrollment: data.enrollment, error: err.message });
             }
         }
 
+        console.log(`[BULK REGISTER DONE] Created: ${stats.created}, Skipped: ${stats.skipped}, Errors: ${stats.errors.length}`);
         res.status(201).json({ message: "Bulk registration completed", stats });
     } catch (err) {
+        console.error("Critical Bulk Register Error:", err);
         res.status(500).json({ error: err.message });
     }
 };
@@ -267,15 +329,15 @@ exports.getStudentCount = async (req, res) => {
         const normalizedSem = normalizeSemester(semester);
 
         let query = {};
+        query.semester = normalizedSem;
 
-        // If division is provided, it's the Class (e.g. IT61) which we store in 'semester' field of Student
-        if (req.query.division) {
-            query.semester = req.query.division;
-        } else {
-            query.semester = normalizedSem;
+        // If division/class is provided (e.g. "61")
+        if (division) {
+            const classNum = division.replace(/\D/g, '');
+            query.className = classNum;
         }
 
-        // If subDivision is provided, fix the query to use division field
+        // If subDivision is provided (e.g. "A" or "611")
         if (req.query.subDivision) {
             query.division = req.query.subDivision;
         }
@@ -290,7 +352,14 @@ exports.getStudentCount = async (req, res) => {
 exports.updateStudentProfile = async (req, res) => {
     try {
         const { id } = req.params;
-        const updated = await Student.findByIdAndUpdate(id, req.body, { new: true });
+        const data = { ...req.body };
+
+        // Enforce numeric class name if provided
+        if (data.className) {
+            data.className = data.className.replace(/\D/g, '');
+        }
+
+        const updated = await Student.findByIdAndUpdate(id, data, { new: true });
         res.json(updated);
     } catch (err) {
         res.status(400).json({ error: err.message });

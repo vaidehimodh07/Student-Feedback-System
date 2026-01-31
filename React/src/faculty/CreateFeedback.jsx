@@ -15,15 +15,6 @@ const semesterSubjects = {
   "Sem 6": ["AI", "Machine Learning", "Project"]
 };
 
-const semesterDivisions = {
-  "Sem 1": ["IT11", "IT12", "IT13"],
-  "Sem 2": ["IT21", "IT22", "IT23"],
-  "Sem 3": ["IT31", "IT32", "IT33"],
-  "Sem 4": ["IT41", "IT42", "IT43"],
-  "Sem 5": ["IT51", "IT52", "IT53"],
-  "Sem 6": ["IT61", "IT62", "IT63"]
-};
-
 const CreateFeedback = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,7 +28,7 @@ const CreateFeedback = () => {
   const [subject, setSubject] = useState("");
   const [admissionYear, setAdmissionYear] = useState("");
   const [academicTerm, setAcademicTerm] = useState("");
-  const [division, setDivision] = useState("");
+  const [className, setClassName] = useState("");
 
   const admissionYears = ["2023-24", "2024-25", "2025-26", "2026-27"];
   const academicTerms = ["Odd", "Even"];
@@ -51,10 +42,17 @@ const CreateFeedback = () => {
       setSubject(feedbackData.subject || "");
       setAdmissionYear(feedbackData.admissionYear || "");
       setAcademicTerm(feedbackData.academicTerm || "");
-      setDivision(feedbackData.division || "");
+      setClassName(feedbackData.division || "");
       setQuestions(feedbackData.questions || [{ question: "", type: "rating" }]);
     }
   }, [editMode, feedbackData]);
+
+  // Generate class options based on semester (e.g. Sem 6 -> 61, 62, 63)
+  const getClassOptions = () => {
+    if (!semester) return [];
+    const semNum = semester.replace("Sem ", "");
+    return [`${semNum}1`, `${semNum}2`, `${semNum}3`];
+  };
 
   const addQuestion = () => setQuestions([...questions, { question: "", type: "rating" }]);
 
@@ -75,22 +73,39 @@ const CreateFeedback = () => {
       const wb = XLSX.read(bstr, { type: "binary" });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
-      let newQs = data.map(row => (row[0] && typeof row[0] === 'string' ? { question: row[0].trim(), type: "rating" } : null))
-        .filter(q => q && !q.question.toLowerCase().includes("co") && !q.question.toLowerCase().includes("outcome"));
-      if (newQs.length > 0) setQuestions(newQs);
+      // Filter out empty rows and header rows (like "Course Outcomes" or just "CO")
+      let newQs = data
+        .map(row => (row[0] && typeof row[0] === 'string' ? { question: row[0].trim(), type: "rating" } : null))
+        .filter(q => {
+          if (!q) return false;
+          const qText = q.question.toLowerCase();
+          // Only filter out header-type rows, not actual CO questions
+          if (qText === 'co' || qText === 'cos' || qText === 'course outcomes' || qText === 'course outcome') return false;
+          if (qText.length < 5) return false; // Too short to be a real question
+          return true;
+        });
+      if (newQs.length > 0) {
+        setQuestions(newQs);
+        alert(`Successfully imported ${newQs.length} questions from Excel file.`);
+      } else {
+        alert("No valid questions found in the Excel file. Please ensure the Excel file has questions in the first column.");
+      }
     };
     reader.readAsBinaryString(file);
+    // Clear the input so the same file can be re-uploaded if needed
+    e.target.value = '';
   };
 
   const submitFeedback = async (status) => {
-    if (!semester || !subject || !admissionYear || !academicTerm || !division) {
+    if (!semester || !subject || !admissionYear || !academicTerm || !className) {
       return alert("Please fill all details.");
     }
     try {
       const payload = {
         facultyId: faculty.facultyId,
         type: feedbackType,
-        semester, subject, admissionYear, academicTerm, division,
+        semester, subject, admissionYear, academicTerm,
+        division: className, // Mapping className to division field for DB compatibility
         questions: questions.filter(q => q.question.trim() !== ""),
         status
       };
@@ -140,16 +155,16 @@ const CreateFeedback = () => {
             </div>
             <div className="form-group">
               <label>Semester</label>
-              <select value={semester} onChange={(e) => { setSemester(e.target.value); setSubject(""); setDivision(""); }}>
+              <select value={semester} onChange={(e) => { setSemester(e.target.value); setSubject(""); setClassName(""); }}>
                 <option value="">Select Semester</option>
                 {(academicTerm === "Odd" ? ["Sem 1", "Sem 3", "Sem 5"] : (academicTerm === "Even" ? ["Sem 2", "Sem 4", "Sem 6"] : ["Sem 1", "Sem 2", "Sem 3", "Sem 4", "Sem 5", "Sem 6"])).map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
             <div className="form-group">
-              <label>Division</label>
-              <select value={division} onChange={(e) => setDivision(e.target.value)} disabled={!semester}>
-                <option value="">Select Division</option>
-                {(semesterDivisions[semester] || []).map(d => <option key={d} value={d}>{d}</option>)}
+              <label>Class</label>
+              <select value={className} onChange={(e) => setClassName(e.target.value)} disabled={!semester}>
+                <option value="">Select Class</option>
+                {getClassOptions().map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div className="form-group">

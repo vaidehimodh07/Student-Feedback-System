@@ -8,10 +8,10 @@ import "../components/CommonNavbar.css";
 const FeedbackStatus = () => {
   const navigate = useNavigate();
   const [feedbackType, setFeedbackType] = useState("indirect-attainment");
+  const [academicTerm, setAcademicTerm] = useState("");
   const [semester, setSemester] = useState("");
   const [semesters, setSemesters] = useState([]);
-  const [division, setDivision] = useState("");
-  const [divisions, setDivisions] = useState([]);
+  const [className, setClassName] = useState("");
   const [statusData, setStatusData] = useState({ students: [], subjects: [] });
   const [loading, setLoading] = useState(false);
 
@@ -20,30 +20,40 @@ const FeedbackStatus = () => {
       try {
         const res = await axios.get("http://localhost:5000/api/students/semesters");
         setSemesters(res.data);
-        if (res.data.length > 0) setSemester(res.data[0]);
       } catch (e) { console.error(e); }
     };
     fetchSems();
   }, []);
 
-  useEffect(() => {
-    if (!semester) return;
-    const fetchDivs = async () => {
-      try {
-        const res = await axios.get(`http://localhost:5000/api/students/classes?semester=${semester}`);
-        setDivisions(res.data);
-        setDivision("");
-      } catch (e) { console.error(e); }
-    };
-    fetchDivs();
-  }, [semester]);
+
+  // Filter semesters based on academic term
+  const getFilteredSemesters = () => {
+    if (!academicTerm) return [];
+    if (academicTerm === "Odd") return ["1", "3", "5"];
+    if (academicTerm === "Even") return ["2", "4", "6"];
+    return [];
+  };
+
+  // Generate class options based on semester (e.g. Sem 6 -> 61, 62, 63)
+  const getClassOptions = () => {
+    if (!semester) return [];
+    const semNum = semester.replace("Sem ", "");
+    return [`${semNum}1`, `${semNum}2`, `${semNum}3`];
+  };
 
   const fetchStatus = async () => {
-    if (!semester || !division) return alert("Please select both Semester and Division");
+    if (!feedbackType || !academicTerm || !semester || !className) {
+      return alert("Please select all fields: Type, Term, Semester, and Class");
+    }
     setLoading(true);
+    setStatusData({ students: [], subjects: [] }); // Clear previous data while fetching
     try {
       const res = await axios.get("http://localhost:5000/api/feedback/status", {
-        params: { semester: semester.includes("Sem") ? semester : `Sem ${semester}`, division, type: feedbackType }
+        params: {
+          semester: semester.includes("Sem") ? semester : `Sem ${semester}`,
+          type: feedbackType,
+          division: className // Use division param for backend compatibility
+        }
       });
       setStatusData(res.data);
     } catch (e) { console.error(e); }
@@ -69,22 +79,50 @@ const FeedbackStatus = () => {
           <div className="filter-inputs">
             <div className="filter-group">
               <label>Type</label>
-              <select value={feedbackType} onChange={e => setFeedbackType(e.target.value)}>
+              <select value={feedbackType} onChange={e => {
+                setFeedbackType(e.target.value);
+                // Reset subsequent fields on change
+                setAcademicTerm("");
+                setSemester("");
+                setClassName("");
+                setStatusData({ students: [], subjects: [] });
+              }}>
                 <option value="indirect-attainment">Indirect Attainment</option>
                 <option value="faculty">Faculty Feedback</option>
               </select>
             </div>
             <div className="filter-group">
-              <label>Semester</label>
-              <select value={semester} onChange={e => setSemester(e.target.value)}>
-                {semesters.map(s => <option key={s} value={s}>{s}</option>)}
+              <label>Academic Term</label>
+              <select value={academicTerm} onChange={e => {
+                setAcademicTerm(e.target.value);
+                setSemester("");
+                setClassName("");
+                setStatusData({ students: [], subjects: [] });
+              }}>
+                <option value="">Select Term</option>
+                <option value="Odd">Odd</option>
+                <option value="Even">Even</option>
               </select>
             </div>
             <div className="filter-group">
-              <label>Division</label>
-              <select value={division} onChange={e => setDivision(e.target.value)} disabled={!semester}>
-                <option value="">Select Division</option>
-                {divisions.map(d => <option key={d} value={d}>{d}</option>)}
+              <label>Semester</label>
+              <select value={semester} onChange={e => {
+                setSemester(e.target.value);
+                setClassName("");
+                setStatusData({ students: [], subjects: [] });
+              }} disabled={!academicTerm}>
+                <option value="">Select Semester</option>
+                {getFilteredSemesters().map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div className="filter-group">
+              <label>Class</label>
+              <select value={className} onChange={e => {
+                setClassName(e.target.value);
+                setStatusData({ students: [], subjects: [] });
+              }} disabled={!semester}>
+                <option value="">Select Class</option>
+                {getClassOptions().map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
           </div>
@@ -116,11 +154,18 @@ const FeedbackStatus = () => {
                         </span>
                       </td>
                       <td>
-                        <div className="pending-list">
-                          {s.pendingSubjects.length > 0 ? s.pendingSubjects.map((sub, idx) => (
-                            <span key={idx} className="pending-tag">{sub}</span>
-                          )) : <span className="none-tag">None</span>}
-                        </div>
+                        {feedbackType === "indirect-attainment" ? (
+                          <div className="pending-list">
+                            {s.pendingSubjects.length > 0 ? s.pendingSubjects.map((sub, idx) => (
+                              <span key={idx} className="pending-tag">{sub}</span>
+                            )) : <span className="none-tag">None</span>}
+                          </div>
+                        ) : (
+                          <div className="pending-list">
+                            {/* For Faculty Feedback, we just show status, no subject breakdown per requirement */}
+                            <span className="none-tag">-</span>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

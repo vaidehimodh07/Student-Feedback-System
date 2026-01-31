@@ -82,11 +82,19 @@ exports.getFeedbacksBySemester = async (req, res) => {
         const feedbackSemester = toSemFormat(semester);
 
         // Query: Match Sem 6 AND (Class IT63 OR no division)
+        // Query: Match Sem 6 AND (Class IT63 OR no division)
         const query = {
             semester: { $in: [feedbackSemester, semNum] },
-            status: "published",
-            division: { $in: [division, null, "", "All", undefined] }
+            status: "published"
         };
+
+        if (division) {
+            const numericDiv = division.replace(/\D/g, '');
+            // Strict match against numeric class name (plus global feedbacks)
+            query.division = { $in: [numericDiv, null, "", "All"] };
+        } else {
+            query.division = { $in: [null, "", "All", undefined] };
+        }
 
         const feedbacks = await Feedback.find(query);
         res.json(feedbacks);
@@ -124,6 +132,10 @@ exports.submitFeedback = async (req, res) => {
         feedback.questions.forEach((q, i) => {
             if (q.type === "rating") {
                 const rating = answers[i];
+                // Validate rating is between 1-3
+                if (rating < 1 || rating > 3) {
+                    throw new Error(`Invalid rating value: ${rating}. Ratings must be between 1 and 3.`);
+                }
                 if (q.stats[rating] !== undefined) {
                     q.stats[rating] += 1;
                 }
@@ -143,9 +155,9 @@ exports.submitFeedback = async (req, res) => {
 /* ===== FACULTY CHECK STATUS ===== */
 exports.getFeedbackStatus = async (req, res) => {
     try {
-        const { semester, division, type } = req.query;
+        const { semester, type, division } = req.query;
         console.log("=== STATUS REQUEST ===");
-        console.log("Params:", { semester, division, type });
+        console.log("Params:", { semester, type, division });
 
         if (!semester) return res.status(400).json({ error: "Semester is required" });
 
@@ -153,31 +165,50 @@ exports.getFeedbackStatus = async (req, res) => {
         const semNum = normalizeSemester(semester);
         const feedbackSemester = toSemFormat(semester);
 
-        // 1. Get all students in this Sem & Div
-        // Students store normalized semester (e.g., "6")
-        // But some students might still have "IT63" if they were legacy or manually added?
-        // Let's search by both just in case, or assume they are normalized now.
+        // 1. Get all students in this Semester AND Class
+        // Students are filtered by their semester AND className (e.g. "IT61")
         const studentQuery = {
             $or: [{ semester: semNum }, { semester: semester }]
         };
-        if (division) studentQuery.division = division;
 
-        const students = await Student.find(studentQuery).select("name enrollment division");
+        if (division) {
+            // Frontend sends "61", DB now strictly uses "61" (numeric part)
+            const numericDiv = division.replace(/\D/g, '');
+
+            // Re-construct query safely:
+            // (Sem A OR Sem B) AND (Class == numericDiv OR Division == numericDiv)
+            studentQuery.$and = [
+                { $or: [{ semester: semNum }, { semester: semester }] }, // Existing sem check
+                {
+                    $or: [
+                        { className: numericDiv },
+                        { division: numericDiv }
+                    ]
+                }
+            ];
+            // Remove the top-level $or since we moved it into $and
+            delete studentQuery.$or;
+        }
+
+        const students = await Student.find(studentQuery).select("name enrollment className division");
         console.log("Students Found:", students.length);
 
-        console.log(`[STATUS] Normalizing Class ${semester} -> ${feedbackSemester}`);
+        console.log(`[STATUS] Normalizing Semester ${semester} -> ${feedbackSemester}`);
 
-        // 3. Get ALL feedbacks for this Semester & Class
+        // 2. Get ALL feedbacks for this Semester
+        // Important: Fetch ALL active feedbacks for this semester/type to check against.
+        // We do NOT strictly filter feedbacks by division here because some feedbacks might be "All Divisions".
+        // However, if a feedback IS specific to a division, we should respect that too.
+        // But for simplicity and safety, we usually fetch all "published" for the Semester.
         const feedbackQuery = {
             semester: { $in: [feedbackSemester, semNum] },
             status: "published"
         };
 
-        // Match specific class (e.g. IT63) or general feedbacks
+        // Match specific class (e.g. 61) or general feedbacks
         if (division) {
-            feedbackQuery.division = { $in: [division, semester, null, "", "All", undefined] };
-        } else {
-            feedbackQuery.division = { $in: [semester, null, "", "All", undefined] };
+            const numericDiv = division.replace(/\D/g, '');
+            feedbackQuery.division = { $in: [numericDiv, null, "", "All", undefined] };
         }
 
         const typedFeedbacks = await Feedback.find(type ? { ...feedbackQuery, type } : feedbackQuery);
@@ -188,7 +219,7 @@ exports.getFeedbackStatus = async (req, res) => {
         const subjects = [...new Set(typedFeedbacks.map(f => f.subject).filter(Boolean))];
         console.log("Subjects:", subjects);
 
-        // 4. Get all responses for these feedbacks by these students
+        // 3. Get all responses for these feedbacks by these students
         const studentIds = students.map(s => s._id);
         const feedbackIds = typedFeedbacks.map(f => f._id);
 
@@ -197,26 +228,34 @@ exports.getFeedbackStatus = async (req, res) => {
             feedbackId: { $in: feedbackIds }
         });
 
-        // 5. Build Status Map
+        // 4. Build Status Map
         const statusList = students.map(student => {
             const studentResponses = responses.filter(r => r.studentId.toString() === student._id.toString());
             const submittedFeedbackIds = studentResponses.map(r => r.feedbackId.toString());
-            const submittedSubjects = studentResponses.map(r => r.subject).filter(Boolean);
+            /* const submittedSubjects = studentResponses.map(r => r.subject).filter(Boolean); */
 
             const pendingFeedbacks = typedFeedbacks.filter(f => !submittedFeedbackIds.includes(f._id.toString()));
-            const pendingNames = pendingFeedbacks.map(f => f.subject || f.title || "Feedback");
 
-            // isComplete only if there ARE feedbacks AND all are submitted
+            // For Faculty feedback, simplified status logic (submitted or not? or all submitted?)
+            // Requirement: "if a student has submitted the faculty feedback, mark the status as Completed"
+            // This is ambiguous. If there are 5 faculty feedbacks, does one suffice?
+            // "if THE student has submitted THE faculty feedback" -> implies singular.
+            // But if there are multiple, usually we want completion of ALL.
+            // However, "without any subject-wise breakdown" implies simple "Done".
+            // Let's stick to "All Required must be done" for correctness, but simplified display.
+
             const isComplete = hasActiveFeedbacks && pendingFeedbacks.length === 0;
+
+            // Only send pending subjects names if it's NOT faculty type (per requirement)
+            // Actually, frontend can hide it. Backend should send data.
+            const pendingNames = pendingFeedbacks.map(f => f.subject || f.title || "Feedback");
 
             return {
                 _id: student._id,
                 enrollment: student.enrollment,
                 name: student.name,
-                division: student.division,
                 isComplete,
-                submittedSubjects,
-                pendingSubjects: pendingNames,
+                pendingSubjects: pendingNames, // Frontend will decide whether to show this
                 totalRequired: typedFeedbacks.length,
                 totalSubmitted: studentResponses.length
             };
@@ -239,7 +278,7 @@ exports.getFeedbackStatus = async (req, res) => {
 exports.getFacultyFeedbacks = async (req, res) => {
     try {
         const { facultyId } = req.params;
-        const { semester, division, subDivision, type, subject, status, admissionYear, academicTerm } = req.query;
+        const { semester, type, subject, status, admissionYear, academicTerm, division } = req.query;
 
         // Normalization
         const semNum = normalizeSemester(semester);
@@ -255,63 +294,43 @@ exports.getFacultyFeedbacks = async (req, res) => {
         if (admissionYear) query.admissionYear = admissionYear;
         if (academicTerm) query.academicTerm = academicTerm;
 
-        // If division is passed (this is the Class Name like IT61)
-        if (division) {
-            query.division = { $in: [division, null, "", "All", undefined] };
-        }
-
-        // 1. Fetch Feedbacks (Basic Info)
+        // Fetch Feedbacks
         let feedbacks = await Feedback.find(query).lean();
 
-        // 2. If we want CLASS-SPECIFIC analytics (e.g. for division 611 inside IT61)
-        // In the current ViewFeedback UI, 'division' param being passed is actually the Class Name (IT61)
-        // If the user selects a sub-division (e.g. 611) via a THIRD dropdown (not yet in UI but planned?), 
-        // we'd filter students. For now, we filter by the 'division' (Class) provided.
+        // ** CLASS FILTERING LOGIC **
+        // If a specific class is selected, we must re-calculate stats based ONLY on that class's responses.
+        // Global stats in 'feedback.questions.stats' match "All Classes".
+        if (division && division !== 'All' && division !== '') {
+            const classNum = division.replace(/\D/g, '');
 
-        // 3. AGGREGATE RESULTS FOR DASHBOARD
-        // Logic: We need to see results for the Class/Semester selected.
-        if (division || subDivision) {
-            const studentQuery = {};
-            // If sub-division selected (e.g. 611), filter only for those students
-            if (subDivision && subDivision !== division) {
-                studentQuery.division = subDivision;
-            }
-            // Semester filter for students (e.g. IT61)
-            studentQuery.semester = division;
+            // 1. Get IDs of students in this Class (and Semester if we know it)
+            const studentQuery = { className: classNum };
+            if (semNum) studentQuery.semester = semNum; // Optimization: Ensure correct semester students
 
-            console.log("[STATUS] Searching students with:", studentQuery);
-            const students = await Student.find(studentQuery).select("_id");
+            const students = await Student.find(studentQuery).select('_id');
             const studentIds = students.map(s => s._id);
-            console.log(`[STATUS] Found ${students.length} students matching criteria.`);
 
+            // 2. Aggregate responses for each feedback
             for (let fb of feedbacks) {
-                // Find all responses for this feedback that belong to these students
+                // Reset stats to 0 (since we are rebuilding for specific class)
+                fb.questions.forEach(q => {
+                    q.stats = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+                });
+
                 const responses = await FeedbackResponse.find({
                     feedbackId: fb._id,
                     studentId: { $in: studentIds }
                 });
 
-                console.log(`[STATUS] FB: ${fb.subject} | Students: ${studentIds.length} | Responses: ${responses.length}`);
-
-                // Overwrite stats with filtered data
-                let newTotal = 0;
-                fb.questions.forEach(q => {
-                    if (q.type === "rating") {
-                        q.stats = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-                    }
-                });
+                fb.totalResponses = responses.length;
 
                 responses.forEach(r => {
-                    newTotal++;
                     r.answers.forEach((ans, idx) => {
-                        const q = fb.questions[idx];
-                        if (q && q.type === "rating" && q.stats && q.stats[ans] !== undefined) {
-                            q.stats[ans]++;
+                        if (fb.questions[idx] && fb.questions[idx].type === 'rating') {
+                            fb.questions[idx].stats[ans] = (fb.questions[idx].stats[ans] || 0) + 1;
                         }
                     });
                 });
-
-                fb.totalResponses = newTotal;
             }
         }
 
@@ -386,7 +405,9 @@ exports.getStudentFeedbackStatus = async (req, res) => {
         };
         // Add division filter if student is in a specific class
         if (division) {
-            baseQuery.division = { $in: [division, null, "", "All", undefined] };
+            const numericDiv = division.replace(/\D/g, '');
+            // Strict match: "61" matches "61" (plus global feedbacks)
+            baseQuery.division = { $in: [numericDiv, null, "", "All", undefined] };
         }
 
         // 1. Get Indirect Attainment feedbacks for this semester/class
@@ -534,8 +555,150 @@ exports.getStudentResponses = async (req, res) => {
                 }))
             }));
 
+
         res.json(formattedData);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
+
+/* ===== EXPORT VIEW FEEDBACK TO EXCEL ===== */
+exports.getViewFeedbackExport = async (req, res) => {
+    try {
+        const { facultyId, semester, type } = req.query;
+
+        if (!facultyId || !semester) {
+            return res.status(400).json({ error: "Faculty ID and Semester are required" });
+        }
+
+        // Normalize semester
+        const semNum = normalizeSemester(semester);
+        const feedbackSemester = toSemFormat(semester);
+
+        let query = {
+            facultyId,
+            semester: { $in: [feedbackSemester, semNum, String(semester)] },
+            status: "published"
+        };
+
+        // Filter by class/division if provided (Strict Numeric Match)
+        const { division } = req.query;
+        if (division) {
+            const numericDiv = division.replace(/\D/g, '');
+            query.division = { $in: [numericDiv, null, "", "All"] };
+        }
+
+        if (type) query.type = type;
+
+        const feedbacks = await Feedback.find(query).lean();
+
+        // Format data for Excel export (NO STUDENT NAMES)
+        const exportData = feedbacks.map(fb => {
+            const questions = fb.questions.map((q, idx) => {
+                let avgRating = 0;
+                if (q.type === "rating" && fb.totalResponses > 0) {
+                    const total = (q.stats[3] * 3) + (q.stats[2] * 2) + (q.stats[1] * 1);
+                    const count = (q.stats[3] + q.stats[2] + q.stats[1]);
+                    avgRating = count > 0 ? (total / count).toFixed(2) : 0;
+                }
+                return {
+                    questionNumber: idx + 1,
+                    question: q.question,
+                    type: q.type,
+                    rating1Count: q.stats?.[1] || 0,
+                    rating2Count: q.stats?.[2] || 0,
+                    rating3Count: q.stats?.[3] || 0,
+                    averageRating: avgRating
+                };
+            });
+
+            // Calculate overall satisfaction (1-3 scale = 33.33% per point)
+            let overallSatisfaction = 0;
+            if (fb.totalResponses > 0) {
+                let totalScore = 0;
+                let totalWeights = 0;
+                fb.questions.filter(q => q.type === "rating").forEach(q => {
+                    const sum = (q.stats[3] * 3) + (q.stats[2] * 2) + (q.stats[1] * 1);
+                    const weight = (q.stats[3] + q.stats[2] + q.stats[1]);
+                    totalScore += sum;
+                    totalWeights += weight;
+                });
+                overallSatisfaction = totalWeights > 0 ? Math.round((totalScore / (totalWeights * 3)) * 100) : 0;
+            }
+
+            return {
+                subject: fb.subject,
+                semester: fb.semester,
+                admissionYear: fb.admissionYear,
+                academicTerm: fb.academicTerm,
+                totalResponses: fb.totalResponses,
+                overallSatisfaction: `${overallSatisfaction}%`,
+                questions
+            };
+        });
+
+        res.json(exportData);
+    } catch (err) {
+        console.error("Export View Feedback Error:", err);
+        res.status(500).json({ error: err.message });
+    }
+};
+
+/* ===== EXPORT CO ATTAINMENT TO EXCEL ===== */
+exports.getCOAttainmentExport = async (req, res) => {
+    try {
+        const { facultyId, semester, subject } = req.query;
+
+        if (!facultyId || !semester || !subject) {
+            return res.status(400).json({ error: "Faculty ID, Semester, and Subject are required" });
+        }
+
+        // Normalize semester
+        const semNum = normalizeSemester(semester);
+        const feedbackSemester = toSemFormat(semester);
+
+        const feedback = await Feedback.findOne({
+            facultyId,
+            semester: { $in: [feedbackSemester, semNum, String(semester)] },
+            subject,
+            type: "indirect-attainment",
+            status: "published"
+        }).lean();
+
+        if (!feedback) {
+            return res.status(404).json({ error: "No published CO Attainment data found" });
+        }
+
+        // Calculate CO attainment for each question
+        const coData = feedback.questions.map((q, idx) => {
+            const total = (q.stats[3] * 3) + (q.stats[2] * 2) + (q.stats[1] * 1);
+            const count = (q.stats[3] + q.stats[2] + q.stats[1]);
+            const attainmentPercentage = count > 0 ? ((total / (count * 3)) * 100).toFixed(2) : 0;
+
+            return {
+                coNumber: `CO${idx + 1}`,
+                coDescription: q.question,
+                rating1Count: q.stats?.[1] || 0,
+                rating2Count: q.stats?.[2] || 0,
+                rating3Count: q.stats?.[3] || 0,
+                totalResponses: count,
+                attainmentPercentage: `${attainmentPercentage}%`
+            };
+        });
+
+        const exportData = {
+            subject: feedback.subject,
+            semester: feedback.semester,
+            admissionYear: feedback.admissionYear,
+            academicTerm: feedback.academicTerm,
+            totalStudentResponses: feedback.totalResponses,
+            coAttainments: coData
+        };
+
+        res.json(exportData);
+    } catch (err) {
+        console.error("Export CO Attainment Error:", err);
+        res.status(500).json({ error: err.message });
+    }
+};
+

@@ -5,12 +5,13 @@ const studentSchema = new mongoose.Schema(
   {
     enrollment: { type: String, required: true, unique: true },
     name: String,
-    email: { type: String, unique: true },
+    email: { type: String, unique: true, sparse: true }, // Sparse allows multiple students to have no email
     contact: String,
     address: String,
     semester: String,
     className: String,
     division: String,
+    admissionYear: String, // e.g., "2023-24"
     password: String,
 
     // approved field removed (Automatic approval via OTP)

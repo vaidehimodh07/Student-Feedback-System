@@ -12,7 +12,9 @@ const {
   getFacultyFeedbacks,
   getStudentFeedbackStatus,
   getStudentResponses,
-  getDistinctSemesters
+  getDistinctSemesters,
+  getViewFeedbackExport,
+  getCOAttainmentExport
 } = require("../controllers/feedbackController");
 
 router.get("/debug/all", getAllDebug);
@@ -29,5 +31,7 @@ router.get("/status", getFeedbackStatus);
 router.get("/student-status", getStudentFeedbackStatus);
 router.get("/faculty/:facultyId", getFacultyFeedbacks);
 router.get("/student-responses", getStudentResponses);
+router.get("/export/view-feedback", getViewFeedbackExport);
+router.get("/export/co-attainment", getCOAttainmentExport);
 
 module.exports = router;

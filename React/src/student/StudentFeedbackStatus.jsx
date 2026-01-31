@@ -30,7 +30,7 @@ const StudentFeedbackStatus = () => {
                     setLoading(true);
                     const semNum = student.semester.match(/\d/)?.[0] || student.semester;
                     const res = await axios.get(
-                        `http://localhost:5000/api/feedback/student-status?studentId=${student._id}&semester=${semNum}&division=${student.semester}`
+                        `http://localhost:5000/api/feedback/student-status?studentId=${student._id}&semester=${semNum}&division=${student.className || student.division || ""}`
                     );
                     setStatusData(res.data);
                     setError(null);

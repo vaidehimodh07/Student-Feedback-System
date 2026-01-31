@@ -109,15 +109,11 @@ const StudentProfile = () => {
             </div>
 
             <div className="detail-row">
-              <span>Division</span>
+              <span>Class</span>
               {isEditing ? (
-                <select name="division" value={formData.division} onChange={handleChange} style={{ padding: "5px", borderRadius: "4px" }}>
-                  <option value="A">Division A</option>
-                  <option value="B">Division B</option>
-                  <option value="C">Division C</option>
-                </select>
+                <input name="className" value={formData.className || ""} onChange={handleChange} placeholder="e.g. 61" />
               ) : (
-                <span>{student.division}</span>
+                <span>{student.className || student.division || "N/A"}</span>
               )}
             </div>
           </div>
