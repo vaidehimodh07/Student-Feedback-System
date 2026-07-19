@@ -1,0 +1,214 @@
+.role-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.85fr);
+  background:
+    radial-gradient(circle at top left, rgba(15, 118, 110, 0.18), transparent 34%),
+    radial-gradient(circle at right center, rgba(12, 74, 110, 0.16), transparent 30%),
+    linear-gradient(135deg, #f5fbfa 0%, #eef5fb 55%, #f9fafb 100%);
+}
+
+.role-hero {
+  padding: 72px 72px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+
+.role-badge {
+  width: fit-content;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(15, 118, 110, 0.15);
+  color: #0f766e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.role-hero h1 {
+  margin: 0;
+  max-width: 760px;
+  font-size: clamp(2.8rem, 4vw, 4.8rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #102033;
+}
+
+.role-hero p {
+  margin: 0;
+  max-width: 620px;
+  color: #496178;
+  font-size: 1.08rem;
+  line-height: 1.8;
+}
+
+.role-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 760px;
+}
+
+.role-metric-card {
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(16, 32, 51, 0.08);
+  box-shadow: 0 24px 48px rgba(16, 32, 51, 0.08);
+}
+
+.role-metric-card strong {
+  display: block;
+  margin-bottom: 10px;
+  color: #102033;
+  font-size: 1rem;
+}
+
+.role-metric-card span {
+  color: #5a6f84;
+  line-height: 1.65;
+}
+
+.role-selection-panel {
+  padding: 56px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid rgba(16, 32, 51, 0.08);
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(20px);
+}
+
+.role-panel-heading {
+  margin-bottom: 28px;
+}
+
+.role-panel-kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: #0f766e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.role-panel-heading h2 {
+  margin: 0 0 10px;
+  font-size: 2.1rem;
+  color: #102033;
+}
+
+.role-panel-heading p {
+  margin: 0;
+  color: #597083;
+  line-height: 1.7;
+}
+
+.role-cards {
+  display: grid;
+  gap: 18px;
+}
+
+.role-card {
+  padding: 22px;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  text-align: left;
+  border: 1px solid rgba(16, 32, 51, 0.08);
+  border-radius: 28px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbfd 100%);
+  box-shadow: 0 20px 44px rgba(16, 32, 51, 0.08);
+  cursor: pointer;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.role-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(15, 118, 110, 0.26);
+  box-shadow: 0 28px 48px rgba(15, 23, 42, 0.12);
+}
+
+.role-card-media {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+}
+
+.role-card-media--student {
+  background: linear-gradient(135deg, #ecfeff 0%, #dbeafe 100%);
+}
+
+.role-card-media--faculty {
+  background: linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
+}
+
+.role-card-media img {
+  max-width: 46px;
+  max-height: 46px;
+  object-fit: contain;
+}
+
+.role-card-copy h3 {
+  margin: 0 0 8px;
+  color: #102033;
+  font-size: 1.16rem;
+}
+
+.role-card-copy p {
+  margin: 0;
+  color: #597083;
+  line-height: 1.6;
+}
+
+.role-card-action {
+  grid-column: 2;
+  margin-top: 8px;
+  color: #0f766e;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+@media (max-width: 1080px) {
+  .role-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .role-selection-panel {
+    border-left: none;
+    border-top: 1px solid rgba(16, 32, 51, 0.08);
+  }
+}
+
+@media (max-width: 720px) {
+  .role-hero,
+  .role-selection-panel {
+    padding: 32px 20px;
+  }
+
+  .role-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .role-card {
+    grid-template-columns: 1fr;
+  }
+
+  .role-card-media,
+  .role-card-action {
+    grid-column: auto;
+  }
+
+  .role-card-media {
+    width: 60px;
+    height: 60px;
+  }
+}

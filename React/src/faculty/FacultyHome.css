@@ -1,0 +1,88 @@
+.faculty-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dash-card {
+  padding: 18px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(16, 32, 51, 0.08);
+  box-shadow: 0 14px 28px rgba(16, 32, 51, 0.07);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  min-width: 0;
+}
+
+.dash-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(15, 118, 110, 0.22);
+  box-shadow: 0 20px 36px rgba(16, 32, 51, 0.1);
+}
+
+.card-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ecfeff 0%, #dbeafe 100%);
+  font-size: 19px;
+}
+
+.dash-card h4 {
+  font-size: 14.5px;
+  color: #111827;
+  margin: 0 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-card p {
+  font-size: 12.5px;
+  color: #617689;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.faculty-home-spotlights {
+  margin-bottom: 24px;
+}
+
+.faculty-home-spotlight {
+  display: grid;
+  gap: 18px;
+}
+
+.faculty-home-spotlight .faculty-ghost-btn {
+  width: fit-content;
+}
+
+.faculty-home-section-head {
+  margin-top: 6px;
+}
+
+@media (max-width: 1080px) {
+  .faculty-dashboard-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .faculty-dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .faculty-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}

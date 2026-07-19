@@ -1,0 +1,26 @@
+name = "student-feedback-frontend"
+type = "javascript"
+compatibility_date = "2026-01-01"
+account_id = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+project_name = "student-feedback-frontend"
+
+# Build configuration for Pages
+build = { command = "npm run build", cwd = ".", root = "." }
+pages_build_output_dir = "dist"
+
+# Dev environment variables
+[env.development]
+vars = { VITE_API_URL = "http://localhost:8787" }
+
+# Production environment variables (set your actual domain)
+[env.production]
+vars = { VITE_API_URL = "https://api.yourdomain.com" }
+
+# Route configuration (update with your domain)
+[[routes]]
+pattern = "yourdomain.com/*"
+zone_name = "yourdomain.com"
+
+[[routes]]
+pattern = "*.yourdomain.com/*"
+zone_name = "yourdomain.com"

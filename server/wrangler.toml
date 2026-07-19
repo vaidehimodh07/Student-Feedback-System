@@ -1,0 +1,20 @@
+name = "student-feedback-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Replace with your real Cloudflare account ID (run: wrangler whoami)
+account_id = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+
+workers_dev = true
+
+# Uncomment and set once you have a custom domain routed through Cloudflare
+# [[routes]]
+# pattern = "api.yourdomain.com/*"
+# zone_name = "yourdomain.com"
+
+# Secrets (DATABASE_URL, GMAIL_USER, GMAIL_APP_PASSWORD) are NOT set here.
+# Local dev:  put them in .dev.vars (see .dev.vars.example)
+# Production: `wrangler secret put DATABASE_URL` (and the others), or set
+#             them in the Cloudflare dashboard under Workers & Pages > your
+#             worker > Settings > Variables.

@@ -1,0 +1,85 @@
+.skeleton-block,
+.skeleton-text {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(226, 232, 240, 0.9) 25%, rgba(241, 245, 249, 1) 50%, rgba(226, 232, 240, 0.9) 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.35s ease-in-out infinite;
+}
+
+.skeleton-block::after,
+.skeleton-text::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.skeleton-block {
+  border-radius: 18px;
+  min-height: 52px;
+}
+
+.skeleton-text {
+  height: 14px;
+  border-radius: 999px;
+}
+
+.skeleton-card {
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(16, 32, 51, 0.06);
+  box-shadow: 0 16px 32px rgba(16, 32, 51, 0.06);
+}
+
+.skeleton-card__media {
+  width: 58px;
+  height: 58px;
+}
+
+.skeleton-card__content {
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton-card__title {
+  width: 56%;
+  height: 18px;
+}
+
+.skeleton-card__line {
+  width: 100%;
+}
+
+.skeleton-card__line--short {
+  width: 72%;
+}
+
+.skeleton-table {
+  display: grid;
+  gap: 12px;
+}
+
+.skeleton-table__row {
+  display: grid;
+  grid-template-columns: repeat(var(--skeleton-columns, 4), minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.skeleton-table__cell {
+  height: 16px;
+}
+
+@keyframes skeletonPulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

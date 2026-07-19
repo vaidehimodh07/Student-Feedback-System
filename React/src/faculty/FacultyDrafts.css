@@ -1,0 +1,157 @@
+.drafts-container {
+  padding: 32px 24px 48px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.drafts-header-card,
+.draft-item-card,
+.empty-drafts {
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 20px 55px rgba(15, 23, 42, 0.08);
+}
+
+.drafts-header-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: center;
+  padding: 28px;
+}
+
+.drafts-kicker {
+  margin: 0 0 8px;
+  color: #0f766e;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.drafts-header-card h2 {
+  margin: 0;
+  color: #10233c;
+}
+
+.drafts-metrics {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.drafts-metrics span {
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #edf4f8;
+  color: #20344b;
+  font-weight: 800;
+}
+
+.drafts-list-area {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.draft-item-card {
+  padding: 22px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid #e4edf1;
+}
+
+.draft-item-card--quiz {
+  border-left: 6px solid #f59e0b;
+}
+
+.draft-item-card--feedback {
+  border-left: 6px solid #0f766e;
+}
+
+.draft-kind-chip {
+  display: inline-flex;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #f4f8fb;
+  color: #4a6279;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.draft-info h3 {
+  margin: 12px 0 6px;
+  color: #10233c;
+}
+
+.draft-info p {
+  margin: 0;
+  color: #647a8e;
+}
+
+.last-updated {
+  display: block;
+  margin-top: 8px;
+  color: #8ca0b2;
+  font-size: 0.84rem;
+}
+
+.draft-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.edit-draft-btn,
+.delete-draft-btn {
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.edit-draft-btn:hover,
+.delete-draft-btn:hover {
+  transform: translateY(-1px);
+}
+
+.edit-draft-btn {
+  background: linear-gradient(135deg, #0f766e 0%, #155e75 100%);
+  color: #fff;
+}
+
+.delete-draft-btn {
+  background: #fdf2f2;
+  color: #b91c1c;
+}
+
+.empty-drafts {
+  padding: 56px 24px;
+  text-align: center;
+  color: #6a8094;
+}
+
+@media (max-width: 720px) {
+  .drafts-container {
+    padding: 20px 14px 36px;
+  }
+
+  .drafts-header-card,
+  .draft-item-card {
+    padding: 20px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .draft-actions {
+    width: 100%;
+  }
+
+  .draft-actions button {
+    flex: 1;
+  }
+}

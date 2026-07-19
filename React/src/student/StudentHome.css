@@ -1,0 +1,217 @@
+.student-home-shell {
+  min-height: 100vh;
+  padding: 24px;
+  background:
+    radial-gradient(circle at top right, rgba(13, 148, 136, 0.1), transparent 20rem),
+    linear-gradient(180deg, #f7fbff 0%, #eff5f9 100%);
+}
+
+.student-home-topbar,
+.student-home-hero,
+.student-home-card-grid {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.student-home-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 24px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+}
+
+.student-home-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.student-home-brand img {
+  width: 52px;
+  height: 52px;
+}
+
+.student-home-brand strong {
+  display: block;
+  color: #10233c;
+}
+
+.student-home-brand span {
+  color: #698095;
+  font-size: 0.92rem;
+}
+
+.student-home-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.student-home-ghost,
+.student-home-logout {
+  padding: 12px 18px;
+  border-radius: 16px;
+  font-weight: 700;
+}
+
+.student-home-ghost {
+  background: #edf4f8;
+  color: #20344b;
+}
+
+.student-home-logout {
+  background: #10233c;
+  color: #fff;
+}
+
+.student-home-hero {
+  margin-top: 24px;
+  padding: 34px;
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr;
+  gap: 24px;
+  border-radius: 30px;
+  background:
+    linear-gradient(135deg, rgba(16, 35, 60, 0.96), rgba(19, 78, 74, 0.92)),
+    #10233c;
+  color: #fff;
+  box-shadow: 0 28px 60px rgba(16, 35, 60, 0.22);
+}
+
+.student-home-kicker {
+  margin: 0 0 10px;
+  color: #9ee5de;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.student-home-hero h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+}
+
+.student-home-copy {
+  max-width: 34rem;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.student-home-stat-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.student-home-stat {
+  padding: 20px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.student-home-stat span {
+  display: block;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.student-home-stat strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.8rem;
+}
+
+.student-home-skeleton-label {
+  width: 54%;
+  margin-bottom: 12px;
+}
+
+.student-home-skeleton-value {
+  width: 76%;
+  height: 24px;
+}
+
+.student-home-card-grid {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.student-home-card {
+  text-align: left;
+  padding: 28px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.student-home-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 55px rgba(15, 23, 42, 0.12);
+}
+
+.student-home-card-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: #eef7f6;
+  font-size: 1.5rem;
+}
+
+.student-home-card h3 {
+  margin: 16px 0 10px;
+  color: #10233c;
+}
+
+.student-home-card p {
+  margin: 0;
+  color: #62778c;
+}
+
+.student-home-skeleton-card {
+  min-height: 220px;
+}
+
+@media (max-width: 920px) {
+  .student-home-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .student-home-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .student-home-shell {
+    padding: 14px;
+  }
+
+  .student-home-topbar {
+    padding: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .student-home-actions {
+    width: 100%;
+  }
+
+  .student-home-ghost,
+  .student-home-logout {
+    flex: 1;
+  }
+
+  .student-home-hero,
+  .student-home-card {
+    padding: 22px;
+  }
+}

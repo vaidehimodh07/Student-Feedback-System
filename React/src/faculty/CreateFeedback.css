@@ -1,0 +1,113 @@
+.create-feedback-surface {
+  margin-bottom: 22px;
+}
+
+.create-feedback-questions-head {
+  align-items: center;
+}
+
+.create-feedback-import {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ecfeff 0%, #eff6ff 100%);
+  color: #155e75;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.create-feedback-import input {
+  max-width: 220px;
+}
+
+.create-feedback-question-list {
+  display: grid;
+  gap: 16px;
+}
+
+.create-feedback-question-card {
+  padding: 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbfd 100%);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.create-feedback-question-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.create-feedback-question-number {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(15, 118, 110, 0.1);
+  color: #0f766e;
+  font-weight: 800;
+}
+
+.create-feedback-remove {
+  border: none;
+  background: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.create-feedback-question-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 16px;
+}
+
+.create-feedback-add {
+  margin-top: 18px;
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: 18px;
+  border: 1px dashed rgba(15, 118, 110, 0.44);
+  background: rgba(15, 118, 110, 0.04);
+  color: #0f766e;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.create-feedback-action-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+.create-quiz-option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.create-quiz-answer-field {
+  margin-top: 16px;
+  max-width: 280px;
+}
+
+@media (max-width: 960px) {
+  .create-feedback-question-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .create-quiz-option-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,35 @@
+.faculty-profile-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.faculty-profile-avatar {
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #0f766e 0%, #155e75 100%);
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.faculty-static-field {
+  min-height: 50px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #f8fbfd;
+  color: #22384c;
+}
+
+.faculty-profile-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
