@@ -43,13 +43,30 @@ export const getQuizzesBySemester = async (req, res) => {
         const semNum = normalizeSemester(semester);
         const semFormat = toSemFormat(semester);
 
-        // Migration to Supabase
-        const { data: quizzes, error } = await supabase
+        // STRICT academic-year scoping: a student only sees quizzes created
+        // for the academic year they are currently in, so a previous year's
+        // quiz never leaks into new-year students' accounts. A student with
+        // no academicYear assigned sees nothing.
+        let quizQuery = supabase
             .from('quizzes')
             .select('*')
             .or(`semester.eq.${semNum},semester.eq.${semFormat},semester.eq.${semester}`)
             .eq('isActive', true)
             .eq('status', 'published');
+
+        if (studentId) {
+            const { data: studentRow } = await supabase
+                .from("students")
+                .select("academicYear")
+                .eq("id", studentId)
+                .maybeSingle();
+            const studentAcademicYear = studentRow?.academicYear || "";
+            if (!studentAcademicYear) return res.json([]);
+            quizQuery = quizQuery.eq('academicYear', studentAcademicYear);
+        }
+
+        // Migration to Supabase
+        const { data: quizzes, error } = await quizQuery;
 
         if (error) throw error;
 

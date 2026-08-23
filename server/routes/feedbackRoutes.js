@@ -13,6 +13,7 @@ import {
   getStudentFeedbackStatus,
   getStudentResponses,
   getDistinctSemesters,
+  getIndirectAttainmentAggregate,
 } from '../controllers/feedbackController.js';
 
 const router = new Hono();
@@ -29,5 +30,6 @@ router.get('/', toHono(getFeedbacksBySemester));
 router.post('/submit', toHono(submitFeedback));
 router.get('/status', toHono(getFeedbackStatus));
 router.get('/faculty/:facultyId', toHono(getFacultyFeedbacks));
+router.get('/attainment/aggregate', toHono(getIndirectAttainmentAggregate));
 
 export default router;

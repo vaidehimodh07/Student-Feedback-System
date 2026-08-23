@@ -108,4 +108,44 @@ const calculateCurrentSemester = (admissionYear, asOf = new Date()) => {
     return semester;
 };
 
-export { normalizeSemester, toSemFormat, isClassName, calculateCurrentSemester };
+/**
+ * Calculates a student's semester at the START of a given academic year,
+ * without depending on the system clock.
+ *
+ * Used when a new academic year is created and all students need to be
+ * batch-promoted to the correct semester for that year.
+ *
+ * Progression model (GTU 3-year diploma, 6 semesters):
+ *   - Odd semester (1, 3, 5) = first half of the academic year
+ *   - Each academic year advances a student by 2 semesters
+ *
+ * Examples:
+ *   admissionYear="2025-26", targetAcademicYear="2025-26" → 1
+ *   admissionYear="2025-26", targetAcademicYear="2026-27" → 3
+ *   admissionYear="2025-26", targetAcademicYear="2027-28" → 5
+ *   admissionYear="2024-25", targetAcademicYear="2026-27" → 5
+ *   admissionYear="2023-24", targetAcademicYear="2026-27" → 7 (capped to 6 + graduated)
+ *
+ * @param {string|number} admissionYear  - e.g. "2024-25" or 2024
+ * @param {string|number} targetAcademicYear - e.g. "2026-27" or 2026
+ * @returns {{ semester: number, shouldGraduate: boolean }}
+ */
+const calculateSemesterForAcademicYear = (admissionYear, targetAcademicYear) => {
+    const admStart = parseInt(String(admissionYear).match(/\d{4}/)?.[0], 10);
+    const targetStart = parseInt(String(targetAcademicYear).match(/\d{4}/)?.[0], 10);
+
+    if (!admStart || !targetStart || Number.isNaN(admStart) || Number.isNaN(targetStart)) {
+        return { semester: 1, shouldGraduate: false };
+    }
+
+    const yearsElapsed = targetStart - admStart;
+    // At the start (odd term) of each academic year, the semester is:
+    //   year 0 → sem 1, year 1 → sem 3, year 2 → sem 5, year 3 → sem 7 (graduate)
+    const rawSemester = yearsElapsed * 2 + 1;
+
+    if (rawSemester < 1) return { semester: 1, shouldGraduate: false };
+    if (rawSemester > 6) return { semester: 6, shouldGraduate: true };
+    return { semester: rawSemester, shouldGraduate: false };
+};
+
+export { normalizeSemester, toSemFormat, isClassName, calculateCurrentSemester, calculateSemesterForAcademicYear };

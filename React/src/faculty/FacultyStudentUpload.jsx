@@ -6,7 +6,7 @@ import rcti from "../assets/rcti.png";
 import "./FacultyStudentUpload.css";
 import "./FacultyWorkspace.css";
 
-const REQUIRED_FIELDS = ["enrollment", "name", "email", "admissionYear", "className", "division"];
+const REQUIRED_FIELDS = ["enrollment", "name", "email", "admissionYear", "academicYear", "className", "division", "semester"];
 
 // Sample row shown in the downloadable template so faculty see the expected
 // format (including a real admissionYear) rather than a blank shell.
@@ -17,11 +17,13 @@ const TEMPLATE_SAMPLE_ROW = {
   contact: "9820011223",
   address: "12 MG Road, Ahmedabad",
   admissionYear: "2024",
+  academicYear: "2024",
   className: "CE201",
-  division: "A"
+  division: "A",
+  semester: "1"
 };
 
-const TEMPLATE_COLUMNS = ["enrollment", "name", "email", "contact", "address", "admissionYear", "className", "division"];
+const TEMPLATE_COLUMNS = ["enrollment", "name", "email", "contact", "address", "admissionYear", "academicYear", "className", "division", "semester"];
 
 const COLUMN_LABELS = {
   enrollment: "Enrollment",
@@ -30,8 +32,10 @@ const COLUMN_LABELS = {
   contact: "Contact",
   address: "Address",
   admissionYear: "Admission Year",
+  academicYear: "Academic Year",
   className: "Class",
-  division: "Division"
+  division: "Batch",
+  semester: "Semester"
 };
 
 // Accepts common header spellings/casings from real-world sheets and maps
@@ -52,12 +56,17 @@ const HEADER_ALIASES = {
   admissionyear: "admissionYear",
   admissionyr: "admissionYear",
   year: "admissionYear",
+  academicyear: "academicYear",
+  academicyr: "academicYear",
+  academicyearofstudy: "academicYear",
+  currentyear: "academicYear",
   className: "className",
   classname: "className",
   class: "className",
   semester: "semester",
   division: "division",
-  div: "division"
+  div: "division",
+  batch: "division"
 };
 
 const normalizeHeader = (header) => String(header).trim().toLowerCase().replace(/[\s_]+/g, "");
@@ -69,8 +78,10 @@ const buildEmptyRow = () => ({
   contact: "",
   address: "",
   admissionYear: "",
+  academicYear: "",
   className: "",
-  division: ""
+  division: "",
+  semester: ""
 });
 
 const validateRow = (row) => {
@@ -81,8 +92,12 @@ const validateRow = (row) => {
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email.trim())) errors.email = "Invalid email";
   if (!row.admissionYear.trim()) errors.admissionYear = "Required";
   else if (!/^\d{4}(-\d{2,4})?$/.test(row.admissionYear.trim())) errors.admissionYear = "Use e.g. 2024";
+  if (!row.academicYear.trim()) errors.academicYear = "Required";
+  else if (!/^\d{4}(-\d{2,4})?$/.test(row.academicYear.trim())) errors.academicYear = "Use e.g. 2024";
   if (!row.className.trim()) errors.className = "Required";
   if (!row.division.trim()) errors.division = "Required";
+  if (!row.semester.trim()) errors.semester = "Required";
+  else if (!/^[1-8]$/.test(row.semester.trim())) errors.semester = "Use 1-8";
   return errors;
 };
 
@@ -92,6 +107,7 @@ const FacultyStudentUpload = () => {
   const [fileName, setFileName] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [uploadedBatch, setUploadedBatch] = useState(null);
 
   const faculty = JSON.parse(localStorage.getItem("faculty") || "{}");
 
@@ -234,10 +250,15 @@ const FacultyStudentUpload = () => {
     try {
       const response = await api.post("/api/students/bulk-register", { students: validRows });
       setResult({ ok: true, stats: response.data.stats, message: response.data.message });
+      // Capture the batch admission year(s) so faculty can jump straight to
+      // Student Management pre-filtered to just the students they uploaded.
+      const batchYears = [...new Set(validRows.map((r) => r.admissionYear.trim()).filter(Boolean))];
+      setUploadedBatch(batchYears.length ? { admissionYears: batchYears } : null);
     } catch (error) {
       console.error("Error upload students:", error);
       const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Unknown error";
       setResult({ ok: false, message: errMsg });
+      setUploadedBatch(null);
     } finally {
       setLoading(false);
     }
@@ -265,9 +286,9 @@ const FacultyStudentUpload = () => {
             <h2>Upload, review, and fix student records before they hit the database.</h2>
             <p>
               Select an Excel or CSV export, then check and edit every row right here — fix a typo,
-              fill in a missing admission year, or drop a bad row — before anything is synced.
-              Semester is calculated automatically from each student's admission year, so you no
-              longer need to set it by hand or re-upload every term.
+              fill in a missing admission year, academic year, or semester, or drop a bad row — before anything is synced.
+              Semester is taken from your sheet; if left blank, it is calculated automatically from the
+              admission year. The academic year decides which feedback and quiz forms these students will see.
             </p>
             <div className="faculty-hero__meta">
               <span className="faculty-chip faculty-chip--teal">{rows.length} row{rows.length === 1 ? "" : "s"} previewed</span>
@@ -293,7 +314,7 @@ const FacultyStudentUpload = () => {
         <section className="faculty-surface upload-dropzone-surface">
           <div className="upload-icon-box">📂</div>
           <h3>Select Student Registry File</h3>
-          <p>Admission year drives the current semester automatically — see the checklist for the expected columns.</p>
+          <p>Include enrollment, name, email, admission year, academic year, class, batch, and semester — see the checklist for the expected columns.</p>
 
           <div className="drop-zone-mock">
             <input type="file" onChange={handleFileUpload} id="file-input" accept=".csv,.xlsx,.xls" hidden />
@@ -351,7 +372,7 @@ const FacultyStudentUpload = () => {
                             <input
                               className={`upload-cell-input ${errors[field] || (field === "enrollment" && isDuplicate) ? "upload-cell-input--error" : ""}`}
                               value={row[field]}
-                              placeholder={field === "admissionYear" ? "e.g. 2024" : ""}
+                              placeholder={field === "admissionYear" || field === "academicYear" ? "e.g. 2024" : ""}
                               onChange={(event) => updateCell(index, field, event.target.value)}
                             />
                             {errors[field] ? <span className="upload-cell-error">{errors[field]}</span> : null}
@@ -396,7 +417,20 @@ const FacultyStudentUpload = () => {
             <div className="upload-actions">
               <button className="faculty-action-btn" onClick={() => navigate("/faculty/home")}>Back to Dashboard</button>
               {result.ok ? (
-                <button className="faculty-secondary-btn" onClick={clearAll}>Upload Another File</button>
+                <>
+                  <button
+                    className="faculty-secondary-btn"
+                    onClick={() => {
+                      const firstYear = uploadedBatch?.admissionYears?.[0];
+                      navigate(firstYear
+                        ? `/faculty/manage-students?admissionYear=${encodeURIComponent(firstYear)}`
+                        : "/faculty/manage-students");
+                    }}
+                  >
+                    Review in Student Management →
+                  </button>
+                  <button className="faculty-secondary-btn" onClick={clearAll}>Upload Another File</button>
+                </>
               ) : null}
             </div>
           </section>

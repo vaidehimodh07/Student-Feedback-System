@@ -6,6 +6,25 @@
   align-items: center;
 }
 
+.create-feedback-import-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.create-feedback-copy-source {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 118, 110, 0.35);
+  background: #fff;
+  color: #0f766e;
+  font-weight: 700;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  max-width: 320px;
+}
+
 .create-feedback-import {
   display: inline-flex;
   align-items: center;

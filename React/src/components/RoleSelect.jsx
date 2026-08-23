@@ -1,11 +1,51 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import api from "../utils/api";
 import "./RoleSelect.css";
 import studentLogo from "../assets/student.png";
 import facultyLogo from "../assets/faculty.jfif";
 
+// Single toggle to skip the login/OTP screens and enter straight as the
+// documented demo accounts. Set to false (or delete) to restore normal login.
+const TEMP_SKIP_LOGIN = true;
+
 const RoleSelect = () => {
   const navigate = useNavigate();
+
+  const handleStudentEnter = async () => {
+    if (!TEMP_SKIP_LOGIN) {
+      navigate("/student-login");
+      return;
+    }
+    try {
+      const response = await api.post("/api/students/login", { enrollment: "STU001", password: "student123" });
+      localStorage.setItem("student", JSON.stringify(response.data));
+      navigate("/student/home");
+    } catch (error) {
+      console.error("Demo student login failed:", error);
+      navigate("/student-login");
+    }
+  };
+
+  const handleFacultyEnter = async () => {
+    if (!TEMP_SKIP_LOGIN) {
+      navigate("/faculty-login");
+      return;
+    }
+    try {
+      const response = await api.post("/api/faculty/login", { facultyId: "FAC001", password: "faculty123" });
+      if (response.data.requireOtp) {
+        const verifyResponse = await api.post("/api/faculty/login-verify", { facultyId: "FAC001", otp: "123456" });
+        localStorage.setItem("faculty", JSON.stringify(verifyResponse.data));
+      } else {
+        localStorage.setItem("faculty", JSON.stringify(response.data));
+      }
+      navigate("/faculty/home");
+    } catch (error) {
+      console.error("Demo faculty login failed:", error);
+      navigate("/faculty-login");
+    }
+  };
 
   return (
     <main className="role-shell">
@@ -40,7 +80,7 @@ const RoleSelect = () => {
           <button
             type="button"
             className="role-card"
-            onClick={() => navigate("/student-login")}
+            onClick={handleStudentEnter}
           >
             <div className="role-card-media role-card-media--student">
               <img src={studentLogo} alt="Student board" />
@@ -55,7 +95,7 @@ const RoleSelect = () => {
           <button
             type="button"
             className="role-card role-card--faculty"
-            onClick={() => navigate("/faculty-login")}
+            onClick={handleFacultyEnter}
           >
             <div className="role-card-media role-card-media--faculty">
               <img src={facultyLogo} alt="Faculty board" />

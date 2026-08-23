@@ -3,7 +3,7 @@ import * as otpService from "../utils/otpService.js";
 import bcrypt from "bcryptjs";
 import { createNotification } from "./notificationController.js";
 import { serializeRecord } from "../utils/serializeRecord.js";
-import { normalizeSemester, toSemFormat } from "../utils/normalization.js";
+import { normalizeSemester, toSemFormat, calculateSemesterForAcademicYear } from "../utils/normalization.js";
 
 /* ===== REGISTER (PUBLIC) ===== */
 export const registerFaculty = async (req, res) => {
@@ -173,7 +173,7 @@ export const updateFacultyProfile = async (req, res) => {
 export const getFacultyEngagementTracker = async (req, res) => {
     try {
         const { facultyId } = req.params;
-        const { semester, division } = req.query;
+        const { semester, division, academicYear } = req.query;
 
         if (!facultyId) {
             return res.status(400).json({ error: "Faculty ID is required" });
@@ -191,6 +191,10 @@ export const getFacultyEngagementTracker = async (req, res) => {
 
         if (semester) {
             feedbackQuery = feedbackQuery.in("semester", [feedbackSemester, semNum, String(semester)]);
+        }
+
+        if (academicYear) {
+            feedbackQuery = feedbackQuery.or(`academicYear.eq.${academicYear},academicYear.is.null,academicYear.eq.`);
         }
 
         if (division) {
@@ -214,37 +218,70 @@ export const getFacultyEngagementTracker = async (req, res) => {
         const { data: quizzes, error: quizError } = await quizQuery;
         if (quizError) throw quizError;
 
-        let studentQuery = supabase.from("students").select("*");
-        if (semester) {
-            studentQuery = studentQuery.in("semester", [semNum, feedbackSemester, String(semester), division].filter(Boolean));
-        }
-        if (division) {
-            studentQuery = studentQuery.or(`className.eq.${division},semester.eq.${division}`);
-        }
+        let students;
+        if (academicYear && semester) {
+            // When filtering by a specific academic year, compute each student's
+            // semester for that year instead of relying on the stored semester.
+            const { data: allStudents, error: studentError } = await supabase
+                .from("students")
+                .select("*");
 
-        const { data: students, error: studentError } = await studentQuery.order("enrollment", { ascending: true });
-        if (studentError) throw studentError;
+            if (studentError) throw studentError;
+
+            students = allStudents.filter((s) => {
+                if (s.status === "graduated") return false;
+                if (!s.admissionYear) return false;
+                const computed = calculateSemesterForAcademicYear(s.admissionYear, academicYear).semester;
+                // Within an academic year the student is in either the odd term
+                // (computed) or the even term (computed + 1).  Both must be ≤ 6.
+                const oddSem = computed;
+                const evenSem = computed + 1;
+                const matchOdd = String(semNum) === String(oddSem) || String(feedbackSemester) === String(oddSem);
+                const matchEven = evenSem <= 6 && (String(semNum) === String(evenSem) || String(feedbackSemester) === String(evenSem));
+                if (!matchOdd && !matchEven) return false;
+                if (division && s.className !== division && s.semester !== division) return false;
+                return true;
+            });
+        } else {
+            let studentQuery = supabase.from("students").select("*");
+            if (semester) {
+                studentQuery = studentQuery.in("semester", [semNum, feedbackSemester, String(semester), division].filter(Boolean));
+            }
+            if (division) {
+                studentQuery = studentQuery.or(`className.eq.${division},semester.eq.${division}`);
+            }
+
+            const { data: fetchedStudents, error: studentError } = await studentQuery.order("enrollment", { ascending: true });
+            if (studentError) throw studentError;
+            students = (fetchedStudents || []).filter((s) => s.status !== "graduated");
+        }
 
         const latestFeedback = feedbacks[0] || null;
         const latestQuiz = quizzes[0] || null;
 
         const studentIds = students.map((item) => item.id);
-        const [feedbackResponsesResult, quizResponsesResult] = await Promise.all([
-            latestFeedback
-                ? supabase
-                    .from("feedback_responses")
-                    .select("*")
-                    .eq("feedbackId", latestFeedback.id)
-                    .in("studentId", studentIds)
-                : Promise.resolve({ data: [], error: null }),
-            latestQuiz
-                ? supabase
-                    .from("quiz_responses")
-                    .select("*")
-                    .eq("quizId", latestQuiz.id)
-                    .in("studentId", studentIds)
-                : Promise.resolve({ data: [], error: null })
-        ]);
+
+        let feedbackResponsesResult = { data: [], error: null };
+        let quizResponsesResult = { data: [], error: null };
+
+        if (studentIds.length > 0) {
+            [feedbackResponsesResult, quizResponsesResult] = await Promise.all([
+                latestFeedback
+                    ? supabase
+                        .from("feedback_responses")
+                        .select("*")
+                        .eq("feedbackId", latestFeedback.id)
+                        .in("studentId", studentIds)
+                    : Promise.resolve({ data: [], error: null }),
+                latestQuiz
+                    ? supabase
+                        .from("quiz_responses")
+                        .select("*")
+                        .eq("quizId", latestQuiz.id)
+                        .in("studentId", studentIds)
+                    : Promise.resolve({ data: [], error: null })
+            ]);
+        }
 
         if (feedbackResponsesResult.error) throw feedbackResponsesResult.error;
         if (quizResponsesResult.error) throw quizResponsesResult.error;
@@ -291,6 +328,7 @@ export const getFacultyEngagementTracker = async (req, res) => {
             }
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("getFacultyEngagementTracker error:", err);
+        res.status(500).json({ error: err?.message || String(err) });
     }
 };

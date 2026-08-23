@@ -14,9 +14,12 @@ const FeedbackStatus = () => {
   const [semesters, setSemesters] = useState([]);
   const [division, setDivision] = useState("");
   const [divisions, setDivisions] = useState([]);
+  const [academicYear, setAcademicYear] = useState("");
+  const [academicYears, setAcademicYears] = useState([]);
   const [tracker, setTracker] = useState(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     if (!faculty || !faculty.facultyId) {
@@ -24,6 +27,15 @@ const FeedbackStatus = () => {
       navigate("/faculty-login");
     }
   }, [faculty.facultyId, navigate]);
+
+  // Load academic years dynamically
+  useEffect(() => {
+    api.get("/api/academic-years").then((res) => {
+      setAcademicYears(res.data || []);
+      const current = (res.data || []).find((y) => y.is_current);
+      if (current) setAcademicYear(current.year);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const fetchSemesters = async () => {
@@ -63,10 +75,11 @@ const FeedbackStatus = () => {
 
     setLoading(true);
     try {
+      const params = { semester, division };
+      if (academicYear) params.academicYear = academicYear;
+
       const response = await withMinimumDelay(
-        api.get(`/api/faculty/tracker/${faculty.facultyId}`, {
-          params: { semester, division }
-        })
+        api.get(`/api/faculty/tracker/${faculty.facultyId}`, { params })
       );
       setTracker(response.data);
     } catch (error) {
@@ -81,12 +94,21 @@ const FeedbackStatus = () => {
     if (semester && division && faculty.facultyId) {
       fetchTracker();
     }
-  }, [semester, division, faculty.facultyId]);
+  }, [semester, division, faculty.facultyId, academicYear]);
 
   const pendingStudentIds = useMemo(
     () => (tracker?.students || []).filter((item) => item.pendingItems.length > 0).map((item) => item.studentId),
     [tracker]
   );
+
+  const filteredStudents = useMemo(() => {
+    const list = tracker?.students || [];
+    if (!searchQuery.trim()) return list;
+    const q = searchQuery.trim().toLowerCase();
+    return list.filter(
+      (s) => s.name?.toLowerCase().includes(q) || s.enrollment?.toLowerCase().includes(q)
+    );
+  }, [tracker, searchQuery]);
 
   const sendReminders = async (recipientIds, scope = "pending students") => {
     if (!recipientIds.length) {
@@ -112,18 +134,9 @@ const FeedbackStatus = () => {
   };
 
   const summaryCards = [
-    {
-      label: "Students",
-      value: tracker?.summary?.totalStudents || 0
-    },
-    {
-      label: "Feedback Complete",
-      value: tracker?.summary?.feedbackCompleted || 0
-    },
-    {
-      label: "Quiz Complete",
-      value: tracker?.summary?.quizCompleted || 0
-    }
+    { label: "Students", value: tracker?.summary?.totalStudents || 0 },
+    { label: "Feedback Complete", value: tracker?.summary?.feedbackCompleted || 0 },
+    { label: "Quiz Complete", value: tracker?.summary?.quizCompleted || 0 }
   ];
 
   return (
@@ -144,6 +157,19 @@ const FeedbackStatus = () => {
 
       <div className="faculty-page-body tracker-shell">
         <section className="tracker-filters">
+          {/* Academic Year filter */}
+          <div className="tracker-field">
+            <label>Academic Year</label>
+            <select value={academicYear} onChange={(e) => setAcademicYear(e.target.value)}>
+              <option value="">All Years</option>
+              {academicYears.map((yr) => (
+                <option key={yr.id} value={yr.year}>
+                  {yr.year}{yr.is_current ? " (Current)" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="tracker-field">
             <label>Semester</label>
             <select value={semester} onChange={(event) => setSemester(event.target.value)}>
@@ -160,6 +186,16 @@ const FeedbackStatus = () => {
                 <option key={item} value={item}>{item}</option>
               ))}
             </select>
+          </div>
+
+          <div className="tracker-field">
+            <label>Search</label>
+            <input
+              type="text"
+              placeholder="Search by name or enrollment"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
 
           <button className="tracker-refresh-btn" onClick={fetchTracker}>
@@ -183,6 +219,11 @@ const FeedbackStatus = () => {
         </section>
 
         <section className="tracker-assignment-strip">
+          <div className="tracker-assignment-card">
+            <small>Academic Year</small>
+            <strong>{academicYear || "All Years"}</strong>
+            <span>{academicYear ? "Filtered by year" : "Showing all years"}</span>
+          </div>
           <div className="tracker-assignment-card">
             <small>Latest Feedback</small>
             <strong>{tracker?.latestFeedback?.subject || "No published feedback"}</strong>
@@ -209,6 +250,8 @@ const FeedbackStatus = () => {
             </div>
           ) : !tracker?.students?.length ? (
             <div className="tracker-empty">No students found for the selected class.</div>
+          ) : filteredStudents.length === 0 ? (
+            <div className="tracker-empty">No students match your search.</div>
           ) : (
             <div className="tracker-table-wrap">
               <table className="tracker-table">
@@ -224,7 +267,7 @@ const FeedbackStatus = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {tracker.students.map((studentRow) => (
+                  {filteredStudents.map((studentRow) => (
                     <tr key={studentRow.studentId}>
                       <td>{studentRow.enrollment}</td>
                       <td>{studentRow.name}</td>

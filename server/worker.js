@@ -20,6 +20,7 @@ import facultyRoutes from './routes/facultyRoutes.js';
 import feedbackRoutes from './routes/feedbackRoutes.js';
 import quizRoutes from './routes/quizRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import academicYearRoutes from './routes/academicYearRoutes.js';
 
 const app = new Hono();
 
@@ -52,6 +53,7 @@ app.route('/api/faculty', facultyRoutes);
 app.route('/api/feedback', feedbackRoutes);
 app.route('/api/quiz', quizRoutes);
 app.route('/api/notifications', notificationRoutes);
+app.route('/api/academic-years', academicYearRoutes);
 
 // 404
 app.notFound((c) => c.json({ error: 'Not found' }, 404));

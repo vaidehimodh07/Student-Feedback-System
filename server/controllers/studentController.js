@@ -92,27 +92,44 @@ export const bulkRegister = async (req, res) => {
                 const hashedPassword = await bcrypt.hash(rawPassword, salt);
 
                 // Normalize semester and handle className.
-                // If an admissionYear is provided, it's treated as the
-                // source of truth for the CURRENT semester (auto-computed
-                // via GTU's Aug/Jan term calendar) rather than whatever
-                // static semester value happened to be in the sheet —
-                // this is what lets an admissionYear-only upload keep
-                // advancing automatically every term. If no admissionYear
-                // is given, fall back to the raw semester value from the
-                // sheet as before (legacy behaviour).
+                // If the sheet provides an explicit semester, honor it (the
+                // faculty is telling us exactly which semester this batch
+                // belongs to right now). Otherwise, if an admissionYear is
+                // provided, treat it as the source of truth for the CURRENT
+                // semester (auto-computed via GTU's Aug/Jan term calendar).
                 let cName = data.className || data.class || data.semester;
 
-                if (data.admissionYear) {
-                    data.semester = String(calculateCurrentSemester(data.admissionYear));
-                } else if (data.semester) {
+                const sheetSemester = data.semester !== undefined && String(data.semester).trim() !== "";
+                if (sheetSemester) {
                     const match = String(data.semester).match(/[1-8]/);
                     data.semester = match ? match[0] : String(data.semester);
+                    // Faculty explicitly set this semester in the sheet, so
+                    // pin it as a manual override — otherwise the
+                    // admissionYear auto-calc would immediately overwrite it
+                    // back on the next fetch.
+                    data.semesterManualOverride = true;
+                } else if (data.admissionYear) {
+                    data.semester = String(calculateCurrentSemester(data.admissionYear));
                 }
 
                 if (cName && /[A-Z]{2,}\d{1,}/i.test(cName)) {
                     data.className = cName;
                 } else if (!data.className) {
                     data.className = `Class-${data.semester || "Unknown"}`;
+                }
+
+                // Normalize the academic year the student is currently in to
+                // the same "YYYY-YY" shape used by academic_years / feedback
+                // forms (e.g. "2024" -> "2024-25") so strict year-matching
+                // works. A blank academicYear is dropped so the student is
+                // not visible to any forms until faculty assigns a year.
+                if (!data.academicYear || !String(data.academicYear).trim()) {
+                    delete data.academicYear;
+                } else {
+                    const ay = String(data.academicYear).trim();
+                    data.academicYear = /^\d{4}$/.test(ay)
+                        ? `${ay}-${(parseInt(ay, 10) + 1).toString().slice(-2)}`
+                        : ay;
                 }
 
                 const { error: insertError } = await supabase
@@ -342,20 +359,25 @@ export const getClasses = async (req, res) => {
     }
 };
 
-/* ===== GET DIVISIONS BY CLASS (FOR ANALYTICS) ===== */
-export const getDivisions = async (req, res) => {
+/* ===== GET DIVISIONS BY CLASS AND SEMESTER ===== */
+export const getDivisionsForClass = async (req, res) => {
     try {
-        const { className } = req.query; // e.g. IT61
+        const { className, semester } = req.query; // e.g. className=41, semester=4
         if (!className) return res.status(400).json({ error: "Class Name required" });
 
         // Migration to Supabase
-        const { data, error } = await supabase
+        let query = supabase
             .from('students')
             .select('division')
             .eq('className', className);
-            
+
+        if (semester) {
+            query = query.eq('semester', normalizeSemester(semester));
+        }
+
+        const { data, error } = await query;
         if (error) throw error;
-        
+
         const divisions = [...new Set(data.map(item => item.division))].sort();
 
         res.json(divisions);
@@ -452,6 +474,17 @@ export const setStudentSemester = async (req, res) => {
 
         if (clearOverride) {
             updatePayload.semesterManualOverride = false;
+            // Restore the auto-calculated semester from admissionYear so
+            // "Reset Auto" immediately shows the correct value instead of
+            // leaving the stale manually-set semester behind.
+            const { data: current } = await supabase
+                .from("students")
+                .select("admissionYear")
+                .eq("id", req.params.id)
+                .single();
+            if (current?.admissionYear) {
+                updatePayload.semester = String(calculateCurrentSemester(current.admissionYear));
+            }
         } else {
             if (!semester) {
                 return res.status(400).json({ error: "semester is required unless clearOverride is true" });
@@ -530,13 +563,31 @@ export const updateStudentProfile = async (req, res) => {
     try {
         const { id } = req.params;
 
-        // Only allow students to edit contact info — division, semester,
-        // enrollment, name, email, etc. are set at upload time and must
-        // not be changeable via this endpoint.
-        const { contact, address } = req.body;
+        // Students may edit their own contact info; faculty management
+        // (via /api/students/update/:id) may additionally edit
+        // className/division/semester. Updating semester also marks the
+        // record as manually overridden so the auto-promotion logic stops
+        // overwriting the faculty-corrected value.
+        const { contact, address, className, division, semester, name, email, enrollment, admissionYear, academicYear } = req.body;
         const updates = {};
         if (contact !== undefined) updates.contact = contact;
         if (address !== undefined) updates.address = address;
+        if (className !== undefined) updates.className = className;
+        if (division !== undefined) updates.division = division;
+        if (name !== undefined) updates.name = name;
+        if (email !== undefined) updates.email = email;
+        if (enrollment !== undefined) updates.enrollment = enrollment;
+        if (admissionYear !== undefined) updates.admissionYear = admissionYear;
+        if (academicYear !== undefined) updates.academicYear = academicYear || null;
+        if (semester !== undefined) {
+            const normalized = normalizeSemester(semester);
+            const semNum = parseInt(normalized, 10);
+            if (!semNum || semNum < 1 || semNum > 6) {
+                return res.status(400).json({ error: "semester must be between 1 and 6" });
+            }
+            updates.semester = String(semNum);
+            updates.semesterManualOverride = true;
+        }
 
         if (Object.keys(updates).length === 0) {
             return res.status(400).json({ error: "No editable fields provided." });
@@ -551,7 +602,7 @@ export const updateStudentProfile = async (req, res) => {
             .single();
             
         if (error) throw error;
-        res.json(serializeRecord(data));
+        res.json(serializeRecord(data, { removeFields: ["password"] }));
     } catch (err) {
         res.status(400).json({ error: err.message });
     }

@@ -6,11 +6,9 @@ import { withMinimumDelay } from "../utils/withMinimumDelay";
 import "./GiveFeedback.css";
 
 const ratingLabels = {
-  1: "Very Low",
-  2: "Low",
-  3: "Average",
-  4: "Good",
-  5: "Excellent"
+  1: "Low",
+  2: "Moderate",
+  3: "High"
 };
 
 const GiveFeedback = () => {
@@ -35,11 +33,19 @@ const GiveFeedback = () => {
     const fetchFeedbacks = async () => {
       try {
         setLoading(true);
+
         const semSource = student.className || student.semester;
         const semNum = semSource?.match(/\d/)?.[0] || student.semester;
         const className = student.className || student.semester;
+        const params = new URLSearchParams({
+          semester: semNum,
+          className,
+          studentId: student._id
+        });
+        if (student.division) params.set("division", student.division);
+
         const response = await withMinimumDelay(
-          api.get(`/api/feedback?semester=${semNum}&division=${className}&studentId=${student._id}`)
+          api.get(`/api/feedback?${params.toString()}`)
         );
         setFeedbacks(response.data);
       } catch (error) {
@@ -97,7 +103,7 @@ const GiveFeedback = () => {
     if (question.type === "rating") {
       return (
         <div className="feedback-rating-row">
-          {[1, 2, 3, 4, 5].map((value) => (
+          {[1, 2, 3].map((value) => (
             <label
               key={value}
               className={`feedback-rating-pill ${answer === value ? "feedback-rating-pill--active" : ""} ${selectedFeedback?.submission ? "feedback-rating-pill--locked" : ""}`}

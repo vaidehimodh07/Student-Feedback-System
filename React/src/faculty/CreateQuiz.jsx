@@ -24,6 +24,8 @@ const CreateQuiz = () => {
   const [title, setTitle] = useState(quizData?.title || "");
   const [semester, setSemester] = useState(quizData?.semester || "");
   const [subject, setSubject] = useState(quizData?.subject || "");
+  const [academicYear, setAcademicYear] = useState(quizData?.academicYear || "");
+  const [academicYears, setAcademicYears] = useState([]);
   const [questions, setQuestions] = useState(
     quizData?.questions || [{ question: "", options: ["", "", "", ""], correctAnswer: "" }]
   );
@@ -45,6 +47,21 @@ const CreateQuiz = () => {
     }
   }, [faculty.facultyId, navigate]);
 
+  // Load academic years and pre-select the current active one, so a quiz is
+  // always tagged with the year it was created for (it will only ever be
+  // visible to students in that same academic year).
+  React.useEffect(() => {
+    api
+      .get("/api/academic-years")
+      .then((res) => {
+        const years = res.data || [];
+        setAcademicYears(years.map((y) => y.year));
+        const current = years.find((y) => y.is_current);
+        if (current && !academicYear) setAcademicYear(current.year);
+      })
+      .catch((err) => console.error("Failed to load academic years:", err));
+  }, []);
+
   const updateOption = (questionIndex, optionIndex, value) => {
     const next = [...questions];
     next[questionIndex].options[optionIndex] = value;
@@ -58,8 +75,8 @@ const CreateQuiz = () => {
       return;
     }
 
-    if (!title || !semester || !subject) {
-      alert("Please fill all details.");
+    if (!title || !semester || !subject || !academicYear) {
+      alert("Please fill all details, including the academic year.");
       return;
     }
 
@@ -69,6 +86,7 @@ const CreateQuiz = () => {
         title,
         semester,
         subject,
+        academicYear,
         questions: questions.filter((item) => item.question.trim()),
         status
       };
@@ -114,6 +132,7 @@ const CreateQuiz = () => {
             </p>
             <div className="faculty-hero__meta">
               <span className="faculty-chip faculty-chip--teal">{title || "Untitled quiz"}</span>
+              <span className="faculty-chip">{academicYear || "No academic year selected"}</span>
               <span className="faculty-chip">{semester || "Semester not selected"}</span>
               <span className="faculty-chip">{subject || "Subject not selected"}</span>
             </div>
@@ -145,6 +164,13 @@ const CreateQuiz = () => {
             <div className="faculty-field">
               <label>Quiz Title</label>
               <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Unit 2 Assessment" />
+            </div>
+            <div className="faculty-field">
+              <label>Academic Year</label>
+              <select value={academicYear} onChange={(event) => setAcademicYear(event.target.value)}>
+                <option value="">Select Academic Year</option>
+                {academicYears.map((yr) => <option key={yr} value={yr}>{yr}</option>)}
+              </select>
             </div>
             <div className="faculty-field">
               <label>Semester</label>

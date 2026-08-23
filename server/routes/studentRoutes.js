@@ -7,7 +7,7 @@ import {
   loginVerify,
   getClasses,
   getSemesters,
-  getDivisions,
+  getDivisionsForClass,
   getAllStudents,
   approveStudent,
   getStudentCount,
@@ -27,7 +27,7 @@ router.post('/login', toHono(loginStudent));
 router.post('/login-verify', toHono(loginVerify));
 router.get('/classes', toHono(getClasses));
 router.get('/semesters', toHono(getSemesters));
-router.get('/divisions', toHono(getDivisions));
+router.get('/divisions', toHono(getDivisionsForClass));
 router.get('/', toHono(getAllStudents));
 router.put('/approve/:id', toHono(approveStudent));
 router.get('/count/semester/:semester', toHono(getStudentCount));

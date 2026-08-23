@@ -68,6 +68,8 @@ const FacultyHome = () => {
     { icon: "📈", title: "Quiz Analytics", body: "Compare scores, class average, and participation by quiz.", route: "/faculty/quiz-analytics" },
     { icon: "📁", title: "Draft Workspace", body: "Resume unfinished feedback forms and quiz drafts.", route: "/faculty/drafts" },
     { icon: "📤", title: "Student Upload", body: "Bulk import or sync class records from Excel.", route: "/faculty/upload-students" },
+    { icon: "🎓", title: "Student Management", body: "View, filter, and manually update student semesters after upload.", route: "/faculty/manage-students" },
+    { icon: "🗓️", title: "Academic Years", body: "Create new academic years and auto-promote students to their correct semester.", route: "/faculty/academic-years" },
     { icon: "👤", title: "Faculty Profile", body: "Update your contact and department details.", route: "/faculty/profile" }
   ];
 

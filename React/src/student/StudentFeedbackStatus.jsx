@@ -27,10 +27,17 @@ const StudentFeedbackStatus = () => {
     const fetchStatus = async () => {
       try {
         setLoading(true);
+
         const semester = student.semester?.match(/\d/)?.[0] || student.semester;
         const division = student.className || student.semester;
+        const params = new URLSearchParams({
+          studentId: student._id,
+          semester,
+          division
+        });
+
         const response = await withMinimumDelay(
-          api.get(`/api/feedback/student-status?studentId=${student._id}&semester=${semester}&division=${division}`)
+          api.get(`/api/feedback/student-status?${params.toString()}`)
         );
         setStatusData(response.data);
         setError("");

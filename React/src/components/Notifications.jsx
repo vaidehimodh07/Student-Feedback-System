@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import api from "../utils/api";
 import { useNavigate } from "react-router-dom";
 import rcti from "../assets/rcti.png";
@@ -13,6 +13,13 @@ const Notifications = ({ userType }) => {
   const [loading, setLoading] = useState(true);
   const user = JSON.parse(localStorage.getItem(userType) || "{}");
   const homeRoute = userType === "student" ? "/student/home" : "/faculty/home";
+
+  // Keep a ref in sync with notifications so the unmount cleanup below can
+  // read the latest unread state without a stale closure over `unreadCount`.
+  const notificationsRef = useRef(notifications);
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   const loadNotifications = async () => {
     if (!user?._id) return;
@@ -40,25 +47,24 @@ const Notifications = ({ userType }) => {
 
   const unreadCount = notifications.filter((item) => !item.isRead).length;
 
-  const markOneRead = async (notificationId) => {
+  const markAllReadOnExit = async () => {
     try {
-      await api.put(`/api/notifications/read/${notificationId}`);
-      setNotifications((current) =>
-        current.map((item) => (item._id === notificationId ? { ...item, isRead: true } : item))
-      );
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const markAllRead = async () => {
-    try {
+      const unread = notificationsRef.current.filter((item) => !item.isRead);
+      if (unread.length === 0 || !user?._id) return;
       await api.put(`/api/notifications/read-all/${userType}/${user._id}`);
       setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
     } catch (error) {
       console.error(error);
     }
   };
+
+  // When the user navigates away (Dashboard button, back button, sidebar,
+  // etc.) the component unmounts and everything loaded so far is marked read.
+  useEffect(() => {
+    return () => {
+      markAllReadOnExit();
+    };
+  }, []);
 
   return (
     <div className="faculty-workspace notifications-shell">
@@ -72,9 +78,6 @@ const Notifications = ({ userType }) => {
         </div>
         <div className="faculty-topbar__actions">
           <button className="faculty-secondary-btn" onClick={() => navigate(homeRoute)}>Dashboard</button>
-          <button className="faculty-action-btn" onClick={markAllRead} disabled={!notifications.length || unreadCount === 0}>
-            Mark All Read
-          </button>
         </div>
       </header>
 
@@ -128,14 +131,6 @@ const Notifications = ({ userType }) => {
                 <span>{notification.type || "notification"}</span>
                 <span>{new Date(notification.createdAt).toLocaleString()}</span>
               </div>
-
-              {!notification.isRead ? (
-                <div className="notifications-card__actions">
-                  <button className="faculty-ghost-btn" onClick={() => markOneRead(notification._id)}>
-                    Mark as Read
-                  </button>
-                </div>
-              ) : null}
             </article>
           ))}
         </section>

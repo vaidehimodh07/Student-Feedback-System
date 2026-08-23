@@ -70,6 +70,11 @@ class NeonHttpQueryBuilder {
     return this;
   }
 
+  neq(field, value) {
+    this.filters.push({ type: 'neq', field: field.replace(/"/g, ''), value });
+    return this;
+  }
+
   in(field, values) {
     this.filters.push({ type: 'in', field: field.replace(/"/g, ''), values });
     return this;
@@ -142,12 +147,10 @@ class NeonHttpQueryBuilder {
         const whereParts = this.filters.map((f) => {
           if (f.type === 'eq') {
             params.push(f.value);
-            // Cast to text: params are sent as text regardless of the
-            // column's real type, so comparing a UUID column against a
-            // text param throws "operator does not exist: uuid = text".
-            // Casting the column side to text keeps this working for
-            // both text and uuid columns.
             return `${quoteIdent(f.field)}::text = $${params.length}`;
+          } else if (f.type === 'neq') {
+            params.push(f.value);
+            return `${quoteIdent(f.field)}::text != $${params.length}`;
           } else if (f.type === 'in') {
             f.values.forEach(v => params.push(v));
             const placeholders = f.values.map((_, j) => `$${params.length - f.values.length + j + 1}`).join(',');

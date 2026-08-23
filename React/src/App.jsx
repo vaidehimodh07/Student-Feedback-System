@@ -24,9 +24,9 @@ import FacultyDrafts from "./faculty/FacultyDrafts";
 import CreateQuiz from "./faculty/CreateQuiz";
 import QuizAnalytics from "./faculty/QuizAnalytics";
 import IndirectAttainmentAnalytics from "./faculty/IndirectAttainmentAnalytics";
-
-
 import FacultyStudentUpload from "./faculty/FacultyStudentUpload";
+import AcademicYearManagement from "./faculty/AcademicYearManagement";
+import StudentManagement from "./faculty/StudentManagement";
 
 function App() {
   return (
@@ -57,9 +57,10 @@ function App() {
       <Route path="/faculty/create-quiz" element={<CreateQuiz />} />
       <Route path="/faculty/quiz-analytics" element={<QuizAnalytics />} />
       <Route path="/faculty/indirect-attainment-analytics" element={<IndirectAttainmentAnalytics />} />
-      <Route path="/faculty/upload-students" element={<FacultyStudentUpload />} />
+        <Route path="/faculty/upload-students" element={<FacultyStudentUpload />} />
+        <Route path="/faculty/manage-students" element={<StudentManagement />} />
+        <Route path="/faculty/academic-years" element={<AcademicYearManagement />} />
       <Route path="/faculty/notifications" element={<Notifications userType="faculty" />} />
-
 
       {/* ===== FALLBACK ===== */}
       <Route path="*" element={<Navigate to="/" />} />

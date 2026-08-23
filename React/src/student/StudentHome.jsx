@@ -11,6 +11,7 @@ const StudentHome = () => {
   const student = JSON.parse(localStorage.getItem("student") || "null");
   const [summary, setSummary] = useState({ facultyFeedback: { completed: 0, total: 0 }, indirectAttainment: { completed: 0, total: 0 }, quizzes: { completed: 0, total: 0 } });
   const [loading, setLoading] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
   const fetchAttempted = useRef(false);
 
   useEffect(() => {
@@ -26,10 +27,13 @@ const StudentHome = () => {
       try {
         setLoading(true);
         const semester = student.semester?.match(/\d/)?.[0] || student.semester;
-        const division = student.className || student.semester;
-        
+        const className = student.className || student.semester;
+        const params = new URLSearchParams({ studentId: student._id, semester });
+        if (className) params.set("className", className);
+        if (student.division) params.set("division", student.division);
+
         const response = await withMinimumDelay(
-          api.get(`/api/feedback/student-status?studentId=${student._id}&semester=${semester}&division=${division}`)
+          api.get(`/api/feedback/student-status?${params.toString()}`)
         );
         
         if (response?.data?.summary) {
@@ -42,7 +46,17 @@ const StudentHome = () => {
       }
     };
 
+    const fetchUnreadCount = async () => {
+      try {
+        const response = await api.get(`/api/notifications/unread-count/student/${student._id}`);
+        setUnreadCount(response?.data?.unreadCount ?? 0);
+      } catch (error) {
+        console.error("[StudentHome] Unread count error:", error?.message || error);
+      }
+    };
+
     fetchSummary();
+    fetchUnreadCount();
   }, [navigate, student]);
 
   if (!student) return null;
@@ -99,12 +113,13 @@ const StudentHome = () => {
           <img src={rcti} alt="RCTI logo" />
           <div>
             <strong>Student Workspace</strong>
-            <span>{student.className || `Sem ${student.semester}`} • {student.division || "Division"}</span>
+            <span>{student.className || `Sem ${student.semester}`} • {student.division || "Batch"}</span>
           </div>
         </div>
         <div className="student-home-actions">
           <button className="student-home-ghost" onClick={() => navigate("/student/notifications")}>
             Notifications
+            {unreadCount > 0 ? <span className="student-home-notif-badge">{unreadCount}</span> : null}
           </button>
           <button
             className="student-home-logout"

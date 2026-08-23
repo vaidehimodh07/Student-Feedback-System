@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS students (
     division TEXT,
     "admissionYear" TEXT,
     password TEXT,
+    "semesterManualOverride" BOOLEAN DEFAULT FALSE, -- set true when faculty manually corrects a detained student's semester
+    status TEXT DEFAULT 'active',                  -- 'active' | 'graduated' (auto-set when semester > 6)
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
@@ -42,6 +44,7 @@ CREATE TABLE IF NOT EXISTS feedbacks (
     division TEXT,
     "admissionYear" TEXT,
     "academicTerm" TEXT,
+    "academicYear" TEXT,             -- which academic year this feedback belongs to (e.g. '2025-26')
     questions JSONB DEFAULT '[]'::jsonb,
     "totalResponses" INTEGER DEFAULT 0,
     status TEXT DEFAULT 'published', -- 'draft' or 'published'
@@ -84,6 +87,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
     title TEXT NOT NULL,
     semester TEXT NOT NULL,
     subject TEXT NOT NULL,
+    "academicYear" TEXT,
     questions JSONB DEFAULT '[]'::jsonb,
     status TEXT DEFAULT 'published',
     "isActive" BOOLEAN DEFAULT true,
@@ -109,5 +113,18 @@ CREATE TABLE IF NOT EXISTS otps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     contact TEXT NOT NULL,
     otp TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 9. Academic Years Table
+-- Stores all configured academic years (e.g. '2025-26', '2026-27').
+-- is_current marks the active year shown by default across the UI.
+-- When a new year is created via the API, students are automatically
+-- batch-promoted to their correct semester or marked as 'graduated'.
+CREATE TABLE IF NOT EXISTS academic_years (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    year       TEXT UNIQUE NOT NULL,   -- e.g. '2025-26'
+    label      TEXT,                   -- e.g. 'Academic Year 2025-26'
+    is_current BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT now()
 );

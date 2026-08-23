@@ -58,8 +58,26 @@
 }
 
 .student-home-ghost {
+  position: relative;
   background: #edf4f8;
   color: #20344b;
+}
+
+.student-home-notif-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4);
 }
 
 .student-home-logout {

@@ -150,6 +150,40 @@
   color: #617689;
 }
 
+.avg-attainment-filter {
+  border-top: 4px solid #155e75;
+}
+
+.avg-attainment-filter__head {
+  width: 100%;
+}
+
+.avg-attainment-filter__head h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  color: #102033;
+}
+
+.avg-attainment-filter__head p {
+  margin: 0;
+  color: #617689;
+  font-size: 0.85rem;
+}
+
+.avg-attainment-result {
+  padding: 20px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #f0fafb 0%, #ffffff 60%);
+  border: 1px solid rgba(15, 118, 110, 0.2);
+  margin-bottom: 24px;
+}
+
+.stat-sub {
+  margin: 0;
+  color: #617689;
+  font-size: 0.78rem;
+}
+
 @media (max-width: 900px) {
   .charts-grid,
   .stats-row {

@@ -79,7 +79,7 @@ const StudentProfile = () => {
           <p>{student.email}</p>
           <div className="student-profile-tags">
             <span>{student.className || `Sem ${student.semester}`}</span>
-            <span>Division {student.division || "-"}</span>
+            <span>Batch {student.division || "-"}</span>
           </div>
         </div>
 
@@ -150,7 +150,7 @@ const StudentProfile = () => {
               <strong>{student.className || "-"}</strong>
             </div>
             <div>
-              <span>Division</span>
+              <span>Batch</span>
               <strong>{student.division || "-"}</strong>
             </div>
             <div>
